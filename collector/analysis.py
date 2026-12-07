@@ -4,16 +4,18 @@ Yöntem (v0, gerçek veriyle kalibre edilecek):
 - g(saat): bir videonun nihai izlenmesinin o yaşa kadar ne kadarına ulaştığının kaba tahmini.
   Logaritmik eğri; 30 günde (720 saat) 1'e ulaşır. 24 saatte ~0.49, 7 günde ~0.78.
 - Kanal baseline'ı: kanalın 3 günden eski son 30 videosunun "tahmini nihai izlenme"
-  (izlenme / g(yaş)) medyanı. Shorts ve uzun videolar ayrı hesaplanır.
+  (izlenme / g(yaş)) medyanı. Shorts, uzun video ve geçmiş canlı yayınlar ayrı hesaplanır.
+- Yaş, outlier için son ölçüm anına göre; akışa girme ve ekrandaki yaş için şimdiye göre.
+  Son ölçümü 6 saatten eski (artık güncellenmeyen: silinmiş, gizlenmiş) videolar akışa girmez.
 - Beklenen izlenme = baseline × g(yaş). Outlier = gerçek izlenme / beklenen.
 - Sponsorlu videolar (YouTube "ücretli tanıtım" bayrağı) reklamla şişebilir: baseline'a
   girmez, sıralamada yer almaz, ayrı listede tutulur.
 - Hız = son snapshot ile ~6 saat önceki snapshot arasındaki saatlik izlenme artışı.
+  Referans en fazla 12 saat geriden seçilir (Mac uykudan uyanınca uzun boşluk ortalamayı bozmasın).
 """
-import json
 import math
 from collections import defaultdict
-from datetime import datetime
+from datetime import datetime, timezone
 from statistics import median
 
 from . import config
@@ -25,6 +27,8 @@ BASELINE_SAMPLE = 30
 MIN_BASELINE_VIDEOS = 5
 FEED_MIN_AGE_H = 3
 FEED_MIN_VIEWS = 1000
+STALE_SNAPSHOT_H = 6     # son ölçümü bundan eski videolar akışa girmez
+VELOCITY_MAX_SPAN_H = 12  # hız için referans ölçüm en fazla bu kadar geriden
 
 
 def g(age_h: float) -> float:
@@ -33,6 +37,16 @@ def g(age_h: float) -> float:
 
 def _hours(a: str, b: str) -> float:
     return (datetime.fromisoformat(b.replace("Z", "+00:00")) - datetime.fromisoformat(a.replace("Z", "+00:00"))).total_seconds() / 3600
+
+
+def _age_now(ts: str) -> float:
+    return (datetime.now(timezone.utc) - datetime.fromisoformat(ts.replace("Z", "+00:00"))).total_seconds() / 3600
+
+
+def _format(r) -> str:
+    if r["live_status"] == "was_live":
+        return "live"
+    return "short" if r["is_short"] else "long"
 
 
 def tier(subs) -> str:
@@ -46,12 +60,13 @@ HISTORY_POINTS = 72  # ön yüzdeki mini grafik için son ~3 günlük saatlik ö
 
 def _history(hist, published_at: str) -> list:
     """[[yayından bu yana saat, izlenme], ...] Birbirine 20 dakikadan yakın ölçümler tekilleştirilir."""
-    out = []
+    out, anchor = [], None
     for s in hist:
         h = _hours(published_at, s["taken_at"])
-        if out and h - out[-1][0] < 1 / 3:
-            out[-1] = [round(h, 2), s["views"]]
+        if anchor is not None and h - anchor < 1 / 3:
+            out[-1] = [round(h, 2), s["views"]]  # aynı 20 dakikalık pencere: son değeri tut
         else:
+            anchor = h
             out.append([round(h, 2), s["views"]])
     return out[-HISTORY_POINTS:]
 
@@ -60,28 +75,37 @@ def _velocity(hist, target_h: float = 6.0):
     if len(hist) < 2:
         return None
     last = hist[-1]
+    if _age_now(last["taken_at"]) > STALE_SNAPSHOT_H:
+        return None
     ref = None
     for s in reversed(hist[:-1]):
+        if _hours(s["taken_at"], last["taken_at"]) > VELOCITY_MAX_SPAN_H:
+            break
         ref = s
         if _hours(s["taken_at"], last["taken_at"]) >= target_h:
             break
+    if ref is None:
+        return None
     span = _hours(ref["taken_at"], last["taken_at"])
     if span < 0.75:
         return None
-    return round((last["views"] - ref["views"]) / span, 1)
+    # YouTube bazen sahte izlenmeleri geri alır; negatif hız anlamsız.
+    return max(0.0, round((last["views"] - ref["views"]) / span, 1))
 
 
 def score_videos(db: Storage):
     """Tüm videolar için yaş, beklenen izlenme ve outlier hesaplar.
 
-    Döner: (videolar listesi [dict], baselines {(kanal, is_short): (medyan, örnek sayısı)})
+    Döner: (videolar listesi [dict], baselines {(kanal, format: long/short/live): (medyan, örnek sayısı)})
     Baseline'ı olmayan kanal/formatlarda outlier None olur.
     """
     rows = [dict(r) for r in db.videos_with_latest_snapshot() if r["live_status"] not in ("live", "upcoming")]
     groups = defaultdict(list)
     for r in rows:
-        r["age_h"] = _hours(r["published_at"], r["taken_at"])
-        groups[(r["channel_id"], bool(r["is_short"]))].append(r)
+        r["age_h"] = _hours(r["published_at"], r["taken_at"])  # outlier ölçüm anına göre
+        r["age_now_h"] = _age_now(r["published_at"])
+        r["stale"] = _age_now(r["taken_at"]) > STALE_SNAPSHOT_H
+        groups[(r["channel_id"], _format(r))].append(r)
 
     baselines = {}
     for key, vids in groups.items():
@@ -91,7 +115,7 @@ def score_videos(db: Storage):
             baselines[key] = (median(v["views"] / g(v["age_h"]) for v in mature), len(mature))
 
     for r in rows:
-        b = baselines.get((r["channel_id"], bool(r["is_short"])))
+        b = baselines.get((r["channel_id"], _format(r)))
         r["expected"] = b[0] * g(r["age_h"]) if b else None
         r["outlier"] = round(r["views"] / r["expected"], 2) if b and r["expected"] else None
         r["baseline_videos"] = b[1] if b else 0
@@ -106,7 +130,7 @@ def analyze(top: int = 25):
     for v in rows:
         if v["outlier"] is None:
             continue
-        if v["age_h"] > config.TRACK_DAYS * 24 or v["age_h"] < FEED_MIN_AGE_H:
+        if v["stale"] or v["age_now_h"] > config.TRACK_DAYS * 24 or v["age_h"] < FEED_MIN_AGE_H:
             continue
         if v["category"] in config.NON_CREATOR_CATEGORIES or v["views"] < FEED_MIN_VIEWS:
             continue
@@ -123,7 +147,7 @@ def analyze(top: int = 25):
             "subscribers": v["subscribers"],
             "is_short": bool(v["is_short"]),
             "published_at": v["published_at"],
-            "age_hours": round(v["age_h"], 1),
+            "age_hours": round(v["age_now_h"], 1),
             "views": v["views"],
             "expected_views": round(v["expected"]),
             "outlier": v["outlier"],
@@ -138,8 +162,8 @@ def analyze(top: int = 25):
     # 3) kanal özeti
     channels = []
     for c in db.active_channels():
-        lb = baselines.get((c["id"], False))
-        sb = baselines.get((c["id"], True))
+        lb = baselines.get((c["id"], "long"))
+        sb = baselines.get((c["id"], "short"))
         channels.append({
             "id": c["id"], "handle": c["handle"], "name": c["name"], "category": c["category"],
             "subscribers": c["subscribers"], "tier": tier(c["subscribers"]),
@@ -147,10 +171,9 @@ def analyze(top: int = 25):
             "baseline_short": round(sb[0]) if sb else None,
         })
 
-    config.WEB_DATA_DIR.mkdir(parents=True, exist_ok=True)
     meta = {"generated_at": now_iso(), "method": "v0", "track_days": config.TRACK_DAYS}
-    (config.WEB_DATA_DIR / "outliers.json").write_text(json.dumps({**meta, "items": feed, "sponsored": sponsored}, ensure_ascii=False, indent=1))
-    (config.WEB_DATA_DIR / "channels.json").write_text(json.dumps({**meta, "items": channels}, ensure_ascii=False, indent=1))
+    config.write_json(config.WEB_DATA_DIR / "outliers.json", {**meta, "items": feed, "sponsored": sponsored})
+    config.write_json(config.WEB_DATA_DIR / "channels.json", {**meta, "items": channels})
 
     print(f"{len(feed)} video sıralandı ({len(sponsored)} sponsorlu video ayrıldı), {len(baselines)} kanal/format baseline'ı. İlk {top}:\n")
     print(f"{'Outlier':>7}  {'İzlenme':>9}  {'Yaş':>5}  {'Tür':<5} {'Kanal':<22} Başlık")

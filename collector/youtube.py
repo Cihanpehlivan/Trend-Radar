@@ -14,19 +14,37 @@ def chunks(items, n=50):
         yield items[i : i + n]
 
 
+class YouTubeError(RuntimeError):
+    """API hatası. Mesajında anahtar bulunmaz. quota=True ise günlük kota dolmuştur."""
+
+    def __init__(self, msg: str, quota: bool = False):
+        super().__init__(msg)
+        self.quota = quota
+
+
 class YouTube:
     def __init__(self, api_key: str):
-        self.key = api_key
         self.quota_used = 0
         self.http = requests.Session()
         self.http.headers["User-Agent"] = "trend-radar/0.1"
+        # Anahtar URL'de değil başlıkta gider: hata mesajlarına ve loglara sızmaz.
+        self._api_headers = {"X-Goog-Api-Key": api_key}
 
     def _get(self, endpoint: str, params: dict) -> dict:
-        r = self.http.get(f"{API}/{endpoint}", params={**params, "key": self.key}, timeout=30)
+        try:
+            r = self.http.get(f"{API}/{endpoint}", params=params, headers=self._api_headers, timeout=30)
+        except requests.RequestException as e:
+            # İstisnanın kendisi istek ayrıntılarını taşıyabilir: yalnızca türünü yaz, zinciri kopar.
+            raise YouTubeError(f"YouTube API bağlantı hatası ({endpoint}): {type(e).__name__}") from None
         self.quota_used += 1  # channels/playlistItems/videos list: 1 birim
         if not r.ok:
-            msg = r.json().get("error", {}).get("message", r.text[:200])
-            raise RuntimeError(f"YouTube API hatası ({endpoint}): {msg}")
+            try:
+                err = r.json().get("error", {})
+            except ValueError:
+                err = {}
+            reasons = {e.get("reason") for e in err.get("errors", [])}
+            msg = err.get("message") or f"HTTP {r.status_code}"
+            raise YouTubeError(f"YouTube API hatası ({endpoint}): {msg}", quota=bool(reasons & {"quotaExceeded", "dailyLimitExceeded"}))
         return r.json()
 
     def channels(self, ids: list[str]) -> list[dict]:
@@ -54,18 +72,35 @@ class YouTube:
         return out
 
     def rss_video_ids(self, channel_id: str) -> list[str]:
-        """Kanalın son 15 videosu. Kota harcamaz."""
-        r = self.http.get(RSS, params={"channel_id": channel_id}, timeout=20)
-        if not r.ok:
+        """Kanalın son 15 videosu. Kota harcamaz. Herhangi bir hatada boş liste döner."""
+        try:
+            r = self.http.get(RSS, params={"channel_id": channel_id}, timeout=20)
+            if not r.ok:
+                return []
+            root = ET.fromstring(r.content)
+        except (requests.RequestException, ET.ParseError):
             return []
-        root = ET.fromstring(r.content)
-        return [e.find("yt:videoId", ATOM).text for e in root.findall("a:entry", ATOM)]
+        ids = (e.find("yt:videoId", ATOM) for e in root.findall("a:entry", ATOM))
+        return [x.text for x in ids if x is not None and x.text]
+
+    def is_short(self, video_id: str):
+        """youtube.com/shorts/<id> Shorts için 200 döner, normal videoyu /watch'a yönlendirir (303).
+        Kota harcamaz. Belirlenemezse None."""
+        try:
+            r = self.http.head(f"https://www.youtube.com/shorts/{video_id}", allow_redirects=False, timeout=15)
+        except requests.RequestException:
+            return None
+        if r.status_code == 200:
+            return True
+        if r.status_code in (301, 302, 303, 307, 308):
+            return False
+        return None
 
 
 def parse_duration(iso: str) -> int:
-    """PT1H2M3S -> saniye."""
-    m = re.fullmatch(r"P(?:(\d+)D)?T?(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?", iso or "")
+    """P1W2DT1H2M3S -> saniye."""
+    m = re.fullmatch(r"P(?:(\d+)W)?(?:(\d+)D)?T?(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?", iso or "")
     if not m:
         return 0
-    d, h, mi, s = (int(x or 0) for x in m.groups())
-    return d * 86400 + h * 3600 + mi * 60 + s
+    w, d, h, mi, s = (int(x or 0) for x in m.groups())
+    return w * 604800 + d * 86400 + h * 3600 + mi * 60 + s

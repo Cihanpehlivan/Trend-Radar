@@ -1,4 +1,23 @@
-import { CATEGORY, TIER, ageLabel, heat, num } from "./format.js";
+import { Component } from "react";
+import { CATEGORY, TIER, ageLabel, heat, num, times } from "./format.js";
+
+// Veri beklenmedik biçimdeyse bütün sayfa beyaza düşmesin: o bölümde hata mesajı göster.
+export class ErrorBoundary extends Component {
+  state = { error: null };
+  static getDerivedStateFromError(error) {
+    return { error };
+  }
+  render() {
+    if (this.state.error)
+      return (
+        <div className="error">
+          Bu bölüm gösterilemedi: veri dosyası beklenen biçimde değil ({String(this.state.error.message || this.state.error)}).
+          Analizi yeniden çalıştırmak genelde çözer: <code>.venv/bin/python -m collector analyze</code> ve <code>topics</code>.
+        </div>
+      );
+    return this.props.children;
+  }
+}
 
 export function Segmented({ options, value, onChange }) {
   return (
@@ -45,8 +64,8 @@ export function VideoCard({ v }) {
     <a className={"card" + (v.sponsored ? " sponsored" : "")} href={v.url} target="_blank" rel="noreferrer">
       <div className="thumb">
         {v.thumbnail && <img src={v.thumbnail} alt="" loading="lazy" />}
-        <span className={"outlier " + heat(v.outlier)} title={`Bu kanalın aynı yaştaki videolarının ortalamasının ${v.outlier} katı`}>
-          {v.outlier >= 10 ? Math.round(v.outlier) : v.outlier.toFixed(1)}×
+        <span className={"outlier " + heat(v.outlier)} title={`Bu kanalın aynı yaştaki videolarının ortalamasının ${times(v.outlier)} katı`}>
+          {times(v.outlier)}
         </span>
         <span className="badges">
           {v.is_short && <span className="badge">Shorts</span>}

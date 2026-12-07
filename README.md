@@ -15,6 +15,8 @@ Toplam izlenme trend göstergesi sayılmaz. Bunun yerine şu sinyallere bakılı
 
 ## Kurulum
 
+Gerekenler: macOS (saatlik görev için launchd), Python 3.11+, Node.js 20.19+ ve ücretsiz bir YouTube Data API v3 anahtarı.
+
 ```bash
 python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
 cp .env.example .env   # YOUTUBE_API_KEY değerini doldur
@@ -22,3 +24,11 @@ cp .env.example .env   # YOUTUBE_API_KEY değerini doldur
 .venv/bin/python -m collector analyze && .venv/bin/python -m collector topics
 cd web && npm install && npx vite --port 5173
 ```
+
+Saatlik otomatik toplama (macOS). Proje Masaüstü, Belgeler veya İndirilenler altında olmamalı:
+
+```bash
+bash scripts/install-hourly.sh
+```
+
+Konu motoru, macOS'taki `/usr/share/dict/words` İngilizce sözlüğünü kullanır.

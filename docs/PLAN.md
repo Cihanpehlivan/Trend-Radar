@@ -28,12 +28,12 @@ Kanal ağırlığı başlangıçta 1; Faz 3'ten sonra öncülük skoruyla artar.
 
 ### Aşamalar
 
-- 🟢 **Sinyal:** 1–2 kanal, outlier yüksek (≥2x). En erken fırsat.
-- 🟡 **Yükselen:** kanal sayısı artıyor, ivme > 1.
-- 🔴 **Zirve:** çok kanal girmiş, yeni videolar outlier ~1x civarına iniyor.
-- ⚫ **Sönen:** yeni videolar kanal ortalamasının altında (<1x), ivme < 1.
+- 🟢 **Sinyal:** yeni konu, 1–2 kanal, en iyi video ≥1.5x. En erken fırsat.
+- 🟡 **Yükselen:** 3+ kanal ve dalga taze (ilk görülme ≤5 gün ya da önceki haftada neredeyse yok); ya da ivme ≥1.5 ve medyan outlier ≥0.8. Çok yeni videoların outlier'ı gürültülü olduğundan taze dalgada medyana bakılmaz.
+- 🔴 **Zirve:** daha önce de konuşulmuş, 3+ kanal; ivme yavaşlamış ya da ana akım işliyor.
+- ⚫ **Sönen:** son 72 saatte video yok (14 günde 3+ kanal vardı) ya da ivme < 0.7 ve medyan < 1x.
 
-Eşikler ilk veriler gelince ayarlanacak.
+Momentum ve medyan kanal başına bir kez sayılır (kanalın o konudaki en iyi videosu); baseline'ı olmayan kanal 0.5 katkı yapar. Eşikler `collector/topics.py` başında; veri biriktikçe ayarlanacak.
 
 ### Kanal kategorilerinin rolü (`config/channels.yaml`)
 
@@ -55,7 +55,7 @@ Eşikler ilk veriler gelince ayarlanacak.
 - **Geriye dönük:** `channels.list` → uploads playlist → `playlistItems.list` (1 birim / 50 video). Her kanalın son ~50 videosu ilk kurulumda çekilir, baseline hemen hesaplanır.
 - **YASAK/KAÇIN:** `search.list` (100 birim). Sadece Türkçe boşluk kontrolünde (Faz 4), günde birkaç kez.
 - **Snapshot:** son 14 gündeki videoların izlenme/beğeni/yorum sayıları saatlik kaydedilir. Hız ve ivme ancak bu zaman serisiyle ölçülür.
-- **Konu çıkarma (Faz 2), yapay zeka API'si olmadan:** başlık + açıklamanın ilk cümlesi + videoya özgü etiketlerden 1-3 kelimelik öbekler çıkarılır. "Özel ad gibi" olmayan öbekler (İngilizce sözlük kelimeleri, dolgu kelimeleri, aylar) elenir. Son 72 saatte 2+ kanalda ya da son 14 günde 3+ kanalda geçen ve geçmişe göre en az 4 kat sıklaşan öbekler aday olur. Geçmişteki videoların %3'ünden fazlasında geçenler (ChatGPT, Claude) "her zaman var" sayılır. Aynı konunun öbekleri birleştirilir: yazım farkı, kelime alt kümesi ya da ortak videolar. Ayrıntı: `collector/topics.py` başındaki açıklama. Elle düzeltme: `config/topics.yaml`.
+- **Konu çıkarma (Faz 2), yapay zeka API'si olmadan:** başlık + açıklamanın ilk cümlesinden 1-3 kelimelik öbekler çıkarılır. Video etiketleri kullanılmaz (kanallar etiketlere popüler her şeyi yazıp konuları şişiriyordu). Yazılışlar normalleşir (Qwen4 = Qwen 4, GPT-5.5 = gpt 5.5). "Özel ad gibi" öbekler (sayı içeren ya da sözlükte olmayan): son 72 saatte 2+ kanalda ya da son 14 günde 3+ kanalda geçen ve geçmişe göre en az 4 kat sıklaşanlar aday olur. Sıradan kelime öbekleri ("encryption") daha sıkı kuralla: 72 saatte 3+ kanal (ya da 14 günde 4+) ve neredeyse hiç geçmişi yok. Geçmişteki videoların %3'ünden fazlasında geçenler (ChatGPT, Claude) "her zaman var" sayılır. Aynı konunun öbekleri birleştirilir: yazım farkı, kelime alt kümesi ya da ortak videolar. Ayrıntı: `collector/topics.py` başındaki açıklama. Elle düzeltme: `config/topics.yaml`.
 
 ## Ekranlar
 

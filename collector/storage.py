@@ -4,7 +4,8 @@
 """
 import json
 import sqlite3
-from datetime import datetime, timezone
+from datetime import datetime, time, timezone
+from zoneinfo import ZoneInfo
 
 from .config import DB_PATH
 
@@ -33,7 +34,8 @@ CREATE TABLE IF NOT EXISTS videos (
     tags TEXT,             -- JSON liste
     thumbnail TEXT,
     first_seen_at TEXT,
-    sponsored INTEGER DEFAULT 0  -- YouTube "ücretli tanıtım" bayrağı
+    sponsored INTEGER DEFAULT 0,  -- YouTube "ücretli tanıtım" bayrağı
+    short_checked INTEGER DEFAULT 0  -- 1: Shorts olup olmadığı youtube.com/shorts ile doğrulandı
 );
 CREATE INDEX IF NOT EXISTS idx_videos_channel ON videos(channel_id, published_at);
 CREATE INDEX IF NOT EXISTS idx_videos_published ON videos(published_at);
@@ -72,7 +74,9 @@ class Storage:
         cols = {r["name"] for r in self.db.execute("PRAGMA table_info(videos)")}
         if "sponsored" not in cols:
             self.db.execute("ALTER TABLE videos ADD COLUMN sponsored INTEGER DEFAULT 0")
-            self.db.commit()
+        if "short_checked" not in cols:
+            self.db.execute("ALTER TABLE videos ADD COLUMN short_checked INTEGER DEFAULT 0")
+        self.db.commit()
 
     def commit(self):
         self.db.commit()
@@ -87,6 +91,10 @@ class Storage:
                    active=excluded.active""",
                 (c["id"], c["handle"], c["ad"], c["kategori"], 1 if c.get("aktif", True) else 0),
             )
+        # channels.yaml'dan silinen kanallar pasife alınır (verisi silinmez).
+        ids = [c["id"] for c in channels]
+        if ids:
+            self.db.execute(f"UPDATE channels SET active=0 WHERE id NOT IN ({','.join('?' * len(ids))})", ids)
 
     def update_channel_stats(self, item: dict):
         st = item.get("statistics", {})
@@ -123,14 +131,16 @@ class Storage:
         return {r["id"] for r in self.db.execute(q, ids)}
 
     def recent_video_ids(self, days: int) -> list[str]:
+        """Takip edilecek videolar: son `days` gün + henüz yayına girmemiş/süren canlı yayınlar."""
         rows = self.db.execute(
             """SELECT v.id FROM videos v JOIN channels c ON c.id=v.channel_id
-               WHERE c.active=1 AND julianday('now') - julianday(v.published_at) <= ?""",
+               WHERE c.active=1 AND (julianday('now') - julianday(v.published_at) <= ?
+                                     OR v.live_status IN ('upcoming', 'live'))""",
             (days,),
         ).fetchall()
         return [r["id"] for r in rows]
 
-    def upsert_video(self, v: dict, duration_s: int, is_short: bool, live_status: str, sponsored: bool):
+    def upsert_video(self, v: dict, published_at: str, duration_s: int, is_short: bool, live_status: str, sponsored: bool):
         sn = v["snippet"]
         thumbs = sn.get("thumbnails", {})
         thumb = (thumbs.get("high") or thumbs.get("medium") or thumbs.get("default") or {}).get("url")
@@ -139,11 +149,12 @@ class Storage:
                                    live_status, tags, thumbnail, first_seen_at, sponsored)
                VALUES (?,?,?,?,?,?,?,?,?,?,?,?)
                ON CONFLICT(id) DO UPDATE SET title=excluded.title, description=excluded.description,
-                 duration_s=excluded.duration_s, is_short=excluded.is_short,
+                 published_at=excluded.published_at, duration_s=excluded.duration_s,
+                 is_short=CASE WHEN videos.short_checked=1 THEN videos.is_short ELSE excluded.is_short END,
                  live_status=excluded.live_status, tags=excluded.tags, thumbnail=excluded.thumbnail,
                  sponsored=excluded.sponsored""",
             (
-                v["id"], sn["channelId"], sn["title"], sn.get("description", ""), sn["publishedAt"],
+                v["id"], sn["channelId"], sn["title"], sn.get("description", ""), published_at,
                 duration_s, int(is_short), live_status, json.dumps(sn.get("tags", [])), thumb, now_iso(),
                 int(sponsored),
             ),
@@ -160,6 +171,18 @@ class Storage:
             ),
         )
 
+    def short_candidates(self, max_seconds: int, limit: int) -> list[str]:
+        """Süresi Shorts sınırında olup henüz doğrulanmamış videolar (en yeniler önce)."""
+        rows = self.db.execute(
+            """SELECT id FROM videos WHERE short_checked=0 AND live_status='none'
+               AND duration_s BETWEEN 1 AND ? ORDER BY published_at DESC LIMIT ?""",
+            (max_seconds, limit),
+        ).fetchall()
+        return [r["id"] for r in rows]
+
+    def set_short(self, video_id: str, is_short: bool):
+        self.db.execute("UPDATE videos SET is_short=?, short_checked=1 WHERE id=?", (int(is_short), video_id))
+
     # --- çalıştırma kayıtları ---
     def log_run(self, kind: str, started_at: str, quota: int, note: str = ""):
         self.db.execute(
@@ -169,8 +192,12 @@ class Storage:
         self.commit()
 
     def quota_today(self) -> int:
+        """YouTube kotası Pasifik saatiyle gece yarısı sıfırlanır; o andan beri harcanan."""
+        pt = ZoneInfo("America/Los_Angeles")
+        start = datetime.combine(datetime.now(pt).date(), time(0), tzinfo=pt).astimezone(timezone.utc)
         r = self.db.execute(
-            "SELECT COALESCE(SUM(quota_used),0) q FROM runs WHERE date(started_at)=date('now')"
+            "SELECT COALESCE(SUM(quota_used),0) q FROM runs WHERE julianday(started_at) >= julianday(?)",
+            (start.isoformat(),),
         ).fetchone()
         return r["q"]
 
@@ -183,7 +210,8 @@ class Storage:
                FROM videos v
                JOIN channels c ON c.id = v.channel_id
                JOIN snapshots s ON s.video_id = v.id
-               WHERE s.taken_at = (SELECT MAX(taken_at) FROM snapshots WHERE video_id = v.id)"""
+               WHERE c.active = 1
+                 AND s.taken_at = (SELECT MAX(taken_at) FROM snapshots WHERE video_id = v.id)"""
         ).fetchall()
 
     def snapshot_history(self, video_id: str) -> list[sqlite3.Row]:

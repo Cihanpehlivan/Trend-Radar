@@ -33,19 +33,32 @@
 - **Sponsorlu videolar:** AI kanallarında videoların ~%17'si ücretli tanıtım (ör. Google "Gemini for business" kampanyası 200x outlier gösteriyordu). API bayrağıyla ayıklanıyor.
 - **Konu motoru `/usr/share/dict/words` (macOS İngilizce sözlüğü) kullanıyor.** Firebase'e geçerken bu dosya repoya kopyalanmalı.
 - **Outlier yöntemi v0:** büyüme eğrisi g(saat) sabit bir logaritmik varsayım (24s ≈ %49, 7g ≈ %78, 30g = %100). Birkaç günlük snapshot birikince kanal bazında gerçek eğriyle kalibre edilmeli.
-- **Shorts tespiti** süre ≤ 180 sn ile yapılıyor; 3 dakikadan kısa normal videolar Shorts sayılabilir.
+- **Shorts tespiti:** önce süre ≤ 180 sn; sonra `youtube.com/shorts/<id>` adresine HEAD isteğiyle doğrulanıyor (Shorts 200, normal video 303 yönlendirme; kotasız, ~0.8 sn/video). Her turda en fazla 300 video; `short_checked` sütunu sonucu saklar. 61-180 sn videoların bir kısmı normal video çıktı.
+- **API anahtarı URL'de değil `X-Goog-Api-Key` başlığında gidiyor:** hata mesajlarına/loglara sızmasın diye. Bağlantı hataları yalnızca istisna türüyle yazılır.
+- **Yaş iki türlü:** outlier için son ölçüm anına göre, akış filtresi ve ekrandaki yaş için şimdiye göre. Son ölçümü 6 saatten eski videolar (silinmiş/gizlenmiş) akışa girmez.
+- **JSON çıktılar atomik yazılıyor** (`config.write_json`: geçici dosya + `os.replace`).
 - **YouTube RSS en son 15 videoyu verir.** Günde 15'ten fazla video atan kanal yok ama geriye dönük veri için API (`playlistItems.list`) gerekiyor.
 - Kanal sayfasından abone sayısı okumak güvenilmez; abone sayısını API'den al.
 - Bazı tahmin edilen handle'lar başka kişilere çıktı (ör. `@t3dotgg`, `@matthewberman`). Kanal eklerken mutlaka ID ve kanal adını doğrula.
 
 ## Açık sorular
 
-- Konu motoru v0 bazı gürültüler üretiyor: "Scott" gibi belirsiz temsilci adları, kanalların videoya özgü ama alakasız etiketleri yüzünden zaman çizelgesine karışan videolar (ör. Antigravity'de AICodeKing'in Gemini Neon videosu). Birkaç günlük gözlemden sonra karar: etiket ağırlığını azaltmak mı, `topics.yaml` ile mi düzeltmek.
+- Açıklamanın ilk cümlesi bazen sponsor/bağlantı cümlesi; konuya alakasız video katabiliyor (ör. Grok Bot zaman çizelgesinde Riemann videosu). Gözlemle: gerekirse yalnızca başlık sayılsın.
+- Aynı haberin farklı ifadeleri (encryption / cryptography) otomatik birleşmiyor; şimdilik `topics.yaml` ile birleştirildi ("Yapay zeka şifre kırma").
+- Türkçe başlıklarda her kelime "özel ad" sayılır (sözlük İngilizce). Faz 4'te Türkçe kanallar eklenirse ayrı sözlük gerekecek.
 - Tek kanalda patlayan "erken sinyaller" radara alınmadı (anlamsız ad üretiyordu); bunlar Outlier Akışı'nda görünüyor. Sinyal sütunu en az 2 kanal ister.
 
 - Momentum ve aşama eşikleri ilk veriler geldikten sonra kalibre edilecek.
 
 ## Son durum
+
+### 2026-12-07 (9) — Test bulgularının hepsi düzeltildi
+- **Konu motoru (v1):** etiketler sayılmıyor; yazılış normalleştirme (Qwen4 = Qwen 4); "vs/and" ortadaki öbekler yok; sözlükteki kişi adları (Scott) tek başına konu olamaz; sıradan kelime konuları sıkı kuralla aday ("encryption"); "live/fast" dolgu listesinden çıktı (Gemini 4 Live); momentum/medyan kanal başına bir kez, baseline'ı olmayan 0.5; taze dalga (ilk görülme ≤5 gün) "yükselen"; sinyal eşiği 1.5x; modern kelimeler GENERIC'e eklendi; kelime düzeyinde "her zaman var" filtresi. Sonuç: OpenRouter (etiketle şişmiş) düştü, MiniMax M4 yükselen, şifreleme haberi tek konu.
+- **Toplayıcı:** RSS ve 50'lik API parçaları tek tek hata toleranslı; kota dolunca durur; tur kaydı her durumda yazılır; anahtar başlıkta; RSS/HTML/JSON hata ayrıştırma güvenli; Shorts URL ile doğrulanıyor; canlı yayın tarihi gerçek başlama anı; upcoming/live videolar takipte; yaml'dan silinen kanal pasif; kota günü Pasifik saati.
+- **Analiz:** akış yaşı şimdiye göre, eski ölçümlü video akışta yok; hız 12 saatten eski referans kullanmaz, negatif olmaz; mini grafik tekilleştirme düzeldi; canlı yayınlar ayrı baseline.
+- **Web:** arama ı/i katlamalı ("AI", "OpenAI" bulunuyor); hata sınırı + eksik/bozuk dosya mesajı; Kanallar mobilde taşmıyor; filtreler sekme değişince korunuyor; Türkçe ondalık virgül; panel odak/kaydırma kilidi; Hız sıralaması veri yokken kapalı; sponsor sayısı filtreye göre.
+- **Depo:** plist şablon (`__PROJECT_DIR__`) + `scripts/install-hourly.sh`; README'ye gereksinimler; commit e-postası GitHub noreply.
+- Tarayıcıda doğrulandı (masaüstü + 375px, bozuk/eksik veri senaryoları), konsol hatası yok.
 
 ### 2026-12-07 (8) — Bağımsız test (3 ajan)
 Üç ayrı ajan projenin kopyası üzerinde test etti (kota harcanmadı). Bulgular doğrulandı, henüz düzeltilmedi:

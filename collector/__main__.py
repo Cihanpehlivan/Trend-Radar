@@ -20,7 +20,8 @@ def status():
     print(f"Kanal (aktif): {q('SELECT COUNT(*) FROM channels WHERE active=1')}")
     print(f"Video: {q('SELECT COUNT(*) FROM videos')}")
     print(f"Snapshot: {q('SELECT COUNT(*) FROM snapshots')}")
-    print(f"Son çalıştırma: {q('SELECT kind || \" \" || finished_at FROM runs ORDER BY id DESC LIMIT 1')}")
+    last = db.db.execute("SELECT kind, finished_at, note FROM runs ORDER BY id DESC LIMIT 1").fetchone()
+    print(f"Son çalıştırma: {last['kind']} {last['finished_at']} ({last['note']})" if last else "Son çalıştırma: yok")
     print(f"Bugün harcanan kota: {db.quota_today()} / 10000")
 
 
