@@ -1,0 +1,82 @@
+import { CATEGORY, TIER, ageLabel, heat, num } from "./format.js";
+
+export function Segmented({ options, value, onChange }) {
+  return (
+    <div className="segmented" role="radiogroup">
+      {options.map(([v, label]) => (
+        <button key={v} role="radio" aria-checked={value === v} className={value === v ? "on" : ""} onClick={() => onChange(v)}>
+          {label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+export function Chips({ options, selected, onToggle }) {
+  return (
+    <div className="chips">
+      {options.map(([v, label]) => (
+        <button key={v} className={"chip" + (selected.has(v) ? " on" : "")} aria-pressed={selected.has(v)} onClick={() => onToggle(v)}>
+          {label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+export function Sparkline({ points }) {
+  if (!points || points.length < 2) return <span className="spark-empty">ölçülüyor</span>;
+  const W = 96, H = 26;
+  const xs = points.map((p) => p[0]), ys = points.map((p) => p[1]);
+  const [x0, x1] = [Math.min(...xs), Math.max(...xs)];
+  const [y0, y1] = [Math.min(...ys), Math.max(...ys)];
+  const sx = (x) => ((x - x0) / (x1 - x0 || 1)) * W;
+  const sy = (y) => H - 2 - ((y - y0) / (y1 - y0 || 1)) * (H - 4);
+  const d = points.map((p, i) => `${i ? "L" : "M"}${sx(p[0]).toFixed(1)},${sy(p[1]).toFixed(1)}`).join(" ");
+  return (
+    <svg className="spark" width={W} height={H} viewBox={`0 0 ${W} ${H}`} aria-label="İzlenme eğrisi">
+      <path d={d} fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+export function VideoCard({ v }) {
+  return (
+    <a className={"card" + (v.sponsored ? " sponsored" : "")} href={v.url} target="_blank" rel="noreferrer">
+      <div className="thumb">
+        {v.thumbnail && <img src={v.thumbnail} alt="" loading="lazy" />}
+        <span className={"outlier " + heat(v.outlier)} title={`Bu kanalın aynı yaştaki videolarının ortalamasının ${v.outlier} katı`}>
+          {v.outlier >= 10 ? Math.round(v.outlier) : v.outlier.toFixed(1)}×
+        </span>
+        <span className="badges">
+          {v.is_short && <span className="badge">Shorts</span>}
+          {v.sponsored && <span className="badge warn">Sponsorlu</span>}
+          <span className="badge dim">{ageLabel(v.age_hours)}</span>
+        </span>
+      </div>
+      <div className="body">
+        <h3 title={v.title}>{v.title}</h3>
+        <div className="meta">
+          <span className="channel">{v.channel}</span>
+          <span className={"tier t-" + v.channel_tier}>{TIER[v.channel_tier]}</span>
+          <span className="cat">{CATEGORY[v.category] || v.category}</span>
+        </div>
+        <div className="stats">
+          <div title="Şu anki izlenme">
+            <b>{num(v.views)}</b>
+            <small>izlenme</small>
+          </div>
+          <div title="Kanal ortalamasına göre bu yaşta beklenen izlenme">
+            <b>{num(v.expected_views)}</b>
+            <small>beklenen</small>
+          </div>
+          <div title={v.views_per_hour == null ? "Hız, birkaç saatlik ölçümden sonra hesaplanır" : "Son ~6 saatte saat başına izlenme"}>
+            <b>{v.views_per_hour == null ? "—" : num(v.views_per_hour)}</b>
+            <small>/saat</small>
+          </div>
+          <Sparkline points={v.history} />
+        </div>
+      </div>
+    </a>
+  );
+}

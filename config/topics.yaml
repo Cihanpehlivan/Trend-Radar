@@ -1,0 +1,23 @@
+# Trend Radarı: konu motoru ayarları (elle düzenlenebilir)
+#
+# Konu motoru yapay zeka modeli kullanmaz. Video başlıkları ve etiketlerinden kelime öbeklerini
+# çıkarır, geçmişte nadir olup son günlerde birden çok kanalda sıklaşan öbekleri konu sayar.
+# Bu dosya o otomatik sonucu düzeltmek içindir. Değişiklik bir sonraki saatlik turda geçerli olur.
+
+# Aynı konunun farklı yazılışlarını tek konuda topla.
+# Anahtar: radarda görünecek ad. Liste: küçük harfle eşleşecek öbekler.
+birlestir:
+  Google Antigravity: [antigravity, google antigravity, antigravity ide]
+  ChatGPT Dots: [chatgpt dots]
+  Baidu Unlimited SVG: [baidu unlimited svg, unlimited svg, png to svg, image to svg, svg generator, image to vector]
+
+# Konu olarak hiç gösterme (küçük harfle). Genel kelimeler, sponsorlar, kanal adları vb.
+yoksay:
+  - artificial analysis
+  - side hustle
+  - pull requests
+  - livestream
+  - papers
+
+# Konu sayılmayacak ek kelimeler (öbeğin başında veya sonunda olamazlar).
+ek_dolgu_kelimeler: []

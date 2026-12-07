@@ -1,0 +1,504 @@
+# Trend Radarı: taranan kanallar
+# Son doğrulama: 2026-12-07 (handle -> channel ID, RSS ile son 90 günde aktiflik kontrolü)
+# Abone sayısı ve büyüklük sınıfı (buyuk/orta/kucuk) Faz 1'de YouTube API'den otomatik doldurulacak.
+#
+# Kanal eklemek için: handle'ı ve kategoriyi yaz; id'yi Claude'dan doğrulamasını iste.
+# aktif: false yaparsan kanal taranmaz ama geçmiş verisi kalır.
+
+kategoriler:
+  haber: "Genel yapay zeka haber ve yorum kanalları"
+  araclar: "Araç incelemeleri, verimlilik, son kullanıcı odaklı"
+  kodlama: "Yapay zeka ile kodlama, ajanlar, geliştirici araçları"
+  otomasyon: "Otomasyon ve yapay zeka ile iş kurma"
+  gorsel_video: "Yapay zeka görsel, video ve ses üretimi"
+  arastirma: "Araştırma, derin teknik içerik ve podcast"
+  resmi: "Şirketlerin resmi kanalları: lansman = dalganın başlangıç anı. Outlier hesabına katılmaz, zaman referansıdır."
+  anaakim: "Ana akım teknoloji kanalları: bir konuyu bunlar işliyorsa dalga zirveye yakındır."
+
+kanallar:
+
+  # --- haber ---
+  - id: UChpleBmo18P08aKCIgti38g
+    handle: "@mreflow"
+    ad: "Matt Wolfe"
+    kategori: haber
+    aktif: true
+  - id: UCNJ1Ymd5yFuUPtn21xtRbbw
+    handle: "@aiexplained-official"
+    ad: "AI Explained"
+    kategori: haber
+    aktif: true
+  - id: UCbfYPyITQ-7l4upoX8nvctg
+    handle: "@TwoMinutePapers"
+    ad: "Two Minute Papers"
+    kategori: haber
+    aktif: true
+  - id: UCawZsQWqfGSbCI5yjkdVkTA
+    handle: "@matthew_berman"
+    ad: "Matthew Berman"
+    kategori: haber
+    aktif: true
+  - id: UCqcbQf6yw5KzRoDDcZ_wBSw
+    handle: "@WesRoth"
+    ad: "Wes Roth"
+    kategori: haber
+    aktif: true
+  - id: UCbY9xX3_jW5c2fjlZVBI4cg
+    handle: "@TheAiGrid"
+    ad: "TheAIGRID"
+    kategori: haber
+    aktif: true
+  - id: UC2WmuBuFq6gL08QYG-JjXKw
+    handle: "@intheworldofai"
+    ad: "WorldofAI"
+    kategori: haber
+    aktif: true
+  - id: UCIgnGlGkVRhd4qNFcEwLL4A
+    handle: "@theAIsearch"
+    ad: "AI Search"
+    kategori: haber
+    aktif: true
+  - id: UC5l7RouTQ60oUjLjt1Nh-UQ
+    handle: "@AIRevolutionX"
+    ad: "AI Revolution"
+    kategori: haber
+    aktif: true
+  - id: UCR9j1jqqB5Rse69wjUnbYwA
+    handle: "@AllAboutAI"
+    ad: "All About AI"
+    kategori: haber
+    aktif: true
+  - id: UCvKRFNawVcuz4b9ihUTApCg
+    handle: "@DaveShap"
+    ad: "David Shapiro"
+    kategori: haber
+    aktif: true
+  - id: UCAwT-7B6StW_xzXPku6v7MQ
+    handle: "@atmoio"
+    ad: "Mo Bitar"
+    kategori: haber
+    aktif: true
+  - id: UCghJTNTO9kcDeUFXMuSDGLQ
+    handle: "@AIForHumansShow"
+    ad: "AI For Humans"
+    kategori: haber
+    aktif: true
+  - id: UCKelCK4ZaO6HeEI1KQjqzWA
+    handle: "@AIDailyBrief"
+    ad: "The AI Daily Brief: Artificial Intelligence News"
+    kategori: haber
+    aktif: true
+  - id: UCsBjURrPoezykLs9EqgamOA
+    handle: "@Fireship"
+    ad: "Fireship"
+    kategori: haber
+    aktif: true
+  - id: UCgfe2ooZD3VJPB6aJAnuQng
+    handle: "@bycloudAI"
+    ad: "bycloud"
+    kategori: haber
+    aktif: true
+  - id: UCORX3Cl7ByidjEgzSCgv9Yw
+    handle: "@AnastasiInTech"
+    ad: "Anastasi In Tech"
+    kategori: haber
+    aktif: true
+  - id: UCzCsyvyrq38R6TnztEzOmgg
+    handle: "@ByteMonk"
+    ad: "ByteMonk"
+    kategori: haber
+    aktif: true
+  - id: UCEuQ7YIThAps6wERHfsY7fQ
+    handle: "@FutureTechPilot"
+    ad: "Future Tech Pilot"
+    kategori: haber
+    aktif: true
+  - id: UCOCahKBCEUuzDJawM7yN1dg
+    handle: "@BijanBowen"
+    ad: "Bijan Bowen"
+    kategori: haber
+    aktif: true
+  - id: UCpV_X0VrL8-jg3t6wYGS-1g
+    handle: "@1littlecoder"
+    ad: "1littlecoder"
+    kategori: haber
+    aktif: true
+  - id: UC55ODQSvARtgSyc8ThfiepQ
+    handle: "@samwitteveenai"
+    ad: "Sam Witteveen"
+    kategori: haber
+    aktif: true
+  - id: UCDq7SjbgRKty5TgGafW8Clg
+    handle: "@engineerprompt"
+    ad: "Prompt Engineering"
+    kategori: haber
+    aktif: true
+  - id: UCfOvNb3xj28SNqPQ_JIbumg
+    handle: "@code4AI"
+    ad: "Discover AI"
+    kategori: haber
+    aktif: true
+
+  # --- araclar ---
+  - id: UCHhYXsLBEVVnbvsq57n1MTQ
+    handle: "@aiadvantage"
+    ad: "The AI Advantage"
+    kategori: araclar
+    aktif: true
+  - id: UCwSozl89jl2zUDzQ4jGJD3g
+    handle: "@skillleapai"
+    ad: "Skill Leap AI"
+    kategori: araclar
+    aktif: true
+  - id: UC_RovKmk0OCbuZjA8f08opw
+    handle: "@futurepedia_io"
+    ad: "Futurepedia"
+    kategori: araclar
+    aktif: true
+  - id: UCMcoud_ZW7cfxeIugBflSBw
+    handle: "@rileybrownai"
+    ad: "Riley Brown"
+    kategori: araclar
+    aktif: true
+  - id: UCfQNB91qRP_5ILeu_S_bSkg
+    handle: "@AlexFinnOfficial"
+    ad: "Alex Finn"
+    kategori: araclar
+    aktif: true
+  - id: UCwAnu01qlnVg1Ai2AbtTMaA
+    handle: "@JeffSu"
+    ad: "Jeff Su"
+    kategori: araclar
+    aktif: true
+  - id: UCfJT_eYDTmDE-ovKaxVE1ig
+    handle: "@kevinstratvert"
+    ad: "Kevin Stratvert"
+    kategori: araclar
+    aktif: true
+  - id: UC2UXDak6o7rBm23k3Vv5dww
+    handle: "@TinaHuang1"
+    ad: "Tina Huang"
+    kategori: araclar
+    aktif: true
+  - id: UCgXDesc6IZBfNWqWJ3fBpdg
+    handle: "@YJxAI"
+    ad: "YJ X AI"
+    kategori: araclar
+    aktif: true
+  - id: UCGpsgNbzdF7BECCVbB1COHw
+    handle: "@JulianGoldieSEO"
+    ad: "Julian Goldie SEO"
+    kategori: araclar
+    aktif: true
+  - id: UCPjNBjflYl0-HQtUvOx0Ibw
+    handle: "@GregIsenberg"
+    ad: "Greg Isenberg"
+    kategori: araclar
+    aktif: true
+  - id: UCde0vB0fTwC8AT3sJofFV0w
+    handle: "@mikeynocode"
+    ad: "Mikey No Code"
+    kategori: araclar
+    aktif: true
+  - id: UCJFMlSxcvlZg5yZUYJT0Pug
+    handle: "@corbin_brown"
+    ad: "corbin"
+    kategori: araclar
+    aktif: true
+  - id: UCBX__dPYqDFqAN4QcWbnUbw
+    handle: "@rasmic"
+    ad: "Ras Mic"
+    kategori: araclar
+    aktif: true
+
+  # --- kodlama ---
+  - id: UCMwVTLZIRRUyyVrkjDpn4pA
+    handle: "@ColeMedin"
+    ad: "Cole Medin"
+    kategori: kodlama
+    aktif: true
+  - id: UC_x36zCEGilGpB1m-V4gmjg
+    handle: "@IndyDevDan"
+    ad: "IndyDevDan"
+    kategori: kodlama
+    aktif: true
+  - id: UCPGrgwfbkjTIgPoOh2q1BAg
+    handle: "@DavidOndrej"
+    ad: "David Ondrej"
+    kategori: kodlama
+    aktif: true
+  - id: UCrXSVX9a1mj8l0CMLwKgMVw
+    handle: "@AIJasonZ"
+    ad: "AI Jason"
+    kategori: kodlama
+    aktif: true
+  - id: UCL7przoMtZTmiQMhc9ifIww
+    handle: "@echohive"
+    ad: "echohive"
+    kategori: kodlama
+    aktif: true
+  - id: UCWTyktbw5JYoSBduu8LsBgQ
+    handle: "@MervinPraison"
+    ad: "Mervin Praison"
+    kategori: kodlama
+    aktif: true
+  - id: UC0m81bQuthaQZmFbXEY9QSw
+    handle: "@AICodeKing"
+    ad: "AICodeKing"
+    kategori: kodlama
+    aktif: true
+  - id: UCuE6iwZKgGz8s6kznBRI9LQ
+    handle: "@DevelopersDigest"
+    ad: "Developers Digest"
+    kategori: kodlama
+    aktif: true
+  - id: UCbRP3c757lWg9M-U7TyEkXA
+    handle: "@Theo"
+    ad: "Theo - t3․gg"
+    kategori: kodlama
+    aktif: true
+  - id: UCswG6FSbgZjbWtdf_hMLaow
+    handle: "@mattpocockuk"
+    ad: "Matt Pocock"
+    kategori: kodlama
+    aktif: true
+  - id: UCW_4e6sUTMWHxlF06aErH9w
+    handle: "@codewithantonio"
+    ad: "Code With Antonio"
+    kategori: kodlama
+    aktif: true
+  - id: UCn8ujwUInbJkBhffxqAPBVQ
+    handle: "@DaveEbbelaar"
+    ad: "Dave Ebbelaar"
+    kategori: kodlama
+    aktif: true
+  - id: UCv83tO5cePwHMt1952IVVHw
+    handle: "@jamesbriggs"
+    ad: "James Briggs"
+    kategori: kodlama
+    aktif: true
+  - id: UC4JX40jDee_tINbkjycV4Sg
+    handle: "@TechWithTim"
+    ad: "Tech With Tim"
+    kategori: kodlama
+    aktif: true
+  - id: UCsVgseBnKuyIGaH54XVoK3Q
+    handle: "@RobShocks"
+    ad: "Rob Shocks - Switch Dimension"
+    kategori: kodlama
+    aktif: true
+  - id: UC1weYqfDgX0ALlNOSzcyblQ
+    handle: "@ManuAGI"
+    ad: "ManuAGI - AutoGPT Tutorials"
+    kategori: kodlama
+    aktif: true
+  - id: UCNU_lfiiWBdtULKOw6X0Dig
+    handle: "@krishnaik06"
+    ad: "Krish Naik"
+    kategori: kodlama
+    aktif: true
+  - id: UCa9gErQ9AE5jT2DZLjXBIdA
+    handle: "@ShawhinTalebi"
+    ad: "Shaw Talebi"
+    kategori: kodlama
+    aktif: true
+  - id: UCruC3Lkt_-StdHlPiyWbPSg
+    handle: "@TrelisResearch"
+    ad: "Trelis Research"
+    kategori: kodlama
+    aktif: true
+
+  # --- otomasyon ---
+  - id: UC2ojq-nuP8ceeHqiroeKhBA
+    handle: "@nateherk"
+    ad: "Nate Herk | AI Automation"
+    kategori: otomasyon
+    aktif: true
+  - id: UCbo-KbSjJDG6JWQ_MTZ_rNA
+    handle: "@nicksaraev"
+    ad: "Nick Saraev"
+    kategori: otomasyon
+    aktif: true
+  - id: UCui4jxDaMb53Gdh-AZUTPAg
+    handle: "@LiamOttley"
+    ad: "Liam Ottley"
+    kategori: otomasyon
+    aktif: true
+  - id: UCSv4qL8vmoSH7GaPjuqRiCQ
+    handle: "@vrsen"
+    ad: "Arseny Shatokhin"
+    kategori: otomasyon
+    aktif: true
+
+  # --- gorsel_video ---
+  - id: UC5Wz4fFacYuON6IKbhSa7Zw
+    handle: "@MattVidPro"
+    ad: "MattVidPro"
+    kategori: gorsel_video
+    aktif: true
+  - id: UClnFtyUEaxQOCd1s5NKYGFA
+    handle: "@CuriousRefuge"
+    ad: "Curious Refuge"
+    kategori: gorsel_video
+    aktif: true
+  - id: UC9Ryt3XOGYBoAJVsBHNGDzA
+    handle: "@TheoreticallyMedia"
+    ad: "Theoretically Media"
+    kategori: gorsel_video
+    aktif: true
+  - id: UCCKx8mAHiFus-XYQLy_WnaA
+    handle: "@OlivioSarikas"
+    ad: "Olivio Sarikas"
+    kategori: gorsel_video
+    aktif: true
+  - id: UCvKqTb-65iAmXK59sFNKINQ
+    handle: "@sebastiankamph"
+    ad: "Sebastian Kamph"
+    kategori: gorsel_video
+    aktif: true
+  - id: UC4-5v-f-xKnbi1yaAuRSi_w
+    handle: "@NerdyRodent"
+    ad: "Nerdy Rodent"
+    kategori: gorsel_video
+    aktif: true
+  - id: UCEAbqW0HFB_UxZoUDO0kJBw
+    handle: "@Aitrepreneur"
+    ad: "Aitrepreneur"
+    kategori: gorsel_video
+    aktif: true
+  - id: UCc1qMq2UBJD9cSKbeBwGoZQ
+    handle: "@TaoPrompts"
+    ad: "Tao Prompts"
+    kategori: gorsel_video
+    aktif: true
+  - id: UCUb7KwmlVSSCnPu5KEhym8A
+    handle: "@aivideoschool"
+    ad: "AI Video School"
+    kategori: gorsel_video
+    aktif: true
+  - id: UC8vOqCiMelDzID3_9lcUYXg
+    handle: "@MDMZ"
+    ad: "MDMZ"
+    kategori: gorsel_video
+    aktif: true
+  - id: UCdNj_PP__5kKtjZabuEjbqA
+    handle: "@DanKieft"
+    ad: "Dan Kieft"
+    kategori: gorsel_video
+    aktif: true
+
+  # --- arastirma ---
+  - id: UCSHZKyawb77ixDdsGog4iWA
+    handle: "@lexfridman"
+    ad: "Lex Fridman"
+    kategori: arastirma
+    aktif: true
+  - id: UCXl4i9dYBrFOabk0xGmbkRA
+    handle: "@DwarkeshPatel"
+    ad: "Dwarkesh Patel"
+    kategori: arastirma
+    aktif: true
+  - id: UCxBcwypKK-W3GHd_RZ9FZrQ
+    handle: "@LatentSpacePod"
+    ad: "Latent Space"
+    kategori: arastirma
+    aktif: true
+  - id: UCSI7h9hydQ40K5MJHnCrQvw
+    handle: "@NoPriorsPodcast"
+    ad: "No Priors: AI, Machine Learning, Tech, &amp; Startups"
+    kategori: arastirma
+    aktif: true
+  - id: UCMLtBahI5DMrt0NPvDSoIRQ
+    handle: "@MachineLearningStreetTalk"
+    ad: "Machine Learning Street Talk"
+    kategori: arastirma
+    aktif: true
+  - id: UCLKPca3kwwd-B59HNr-_lvA
+    handle: "@aiDotEngineer"
+    ad: "AI Engineer"
+    kategori: arastirma
+    aktif: true
+  - id: UCfzlCWGWYyIQ0aLC5w48gBQ
+    handle: "@sentdex"
+    ad: "sentdex"
+    kategori: arastirma
+    aktif: true
+  - id: UCXUPKJO5MZQN11PqgIvyuvQ
+    handle: "@AndrejKarpathy"
+    ad: "Andrej Karpathy"
+    kategori: arastirma
+    aktif: true
+
+  # --- resmi ---
+  - id: UCXZCJLdBC09xxGZ6gcdrc6A
+    handle: "@OpenAI"
+    ad: "OpenAI"
+    kategori: resmi
+    aktif: true
+  - id: UCrDwWp7EBBv4NwvScIpBDOA
+    handle: "@anthropic-ai"
+    ad: "Anthropic"
+    kategori: resmi
+    aktif: true
+  - id: UCP7jMXSY2xbc3KCAE0MHQ-A
+    handle: "@GoogleDeepMind"
+    ad: "Google DeepMind"
+    kategori: resmi
+    aktif: true
+  - id: UC_x5XG1OV2P6uZZ5FSM9Ttw
+    handle: "@GoogleDevelopers"
+    ad: "Google for Developers"
+    kategori: resmi
+    aktif: true
+  - id: UCHuiy8bXnmK5nisYHUd1J5g
+    handle: "@NVIDIA"
+    ad: "NVIDIA"
+    kategori: resmi
+    aktif: true
+  - id: UCHlNU7kIZhRgSbhHvFoy72w
+    handle: "@huggingface"
+    ad: "Hugging Face"
+    kategori: resmi
+    aktif: true
+  - id: UCC-lyoTfSrcJzA1ab3APAgw
+    handle: "@LangChain"
+    ad: "LangChain"
+    kategori: resmi
+    aktif: true
+  - id: UCiHVTkJtWSdc9N3h0nUGWLg
+    handle: "@n8n-io"
+    ad: "n8n"
+    kategori: resmi
+    aktif: true
+  - id: UCKWaEZ-_VweaEx1j62do_vQ
+    handle: "@IBMTechnology"
+    ad: "IBM Technology"
+    kategori: resmi
+    aktif: true
+
+  # --- anaakim ---
+  - id: UCBJycsmduvYEL83R_U4JriQ
+    handle: "@mkbhd"
+    ad: "Marques Brownlee"
+    kategori: anaakim
+    aktif: true
+  - id: UC4QZ_LsYcvcq7qOsOhpAX4A
+    handle: "@ColdFusion"
+    ad: "ColdFusion"
+    kategori: anaakim
+    aktif: true
+  - id: UC9x0AN7BWHpCDHSm9NiJFJQ
+    handle: "@NetworkChuck"
+    ad: "NetworkChuck"
+    kategori: anaakim
+    aktif: true
+  - id: UCUyeluBRhGPCW4rPe_UvBZQ
+    handle: "@ThePrimeTimeagen"
+    ad: "The PrimeTime"
+    kategori: anaakim
+    aktif: true
+  - id: UCcefcZRL2oaA_uBNeo5UOWg
+    handle: "@ycombinator"
+    ad: "Y Combinator"
+    kategori: anaakim
+    aktif: true

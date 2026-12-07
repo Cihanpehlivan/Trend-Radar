@@ -1,0 +1,35 @@
+"""Kullanım (proje kökünden):
+
+    .venv/bin/python -m collector backfill   # ilk kurulum: kanallar + son 50 video
+    .venv/bin/python -m collector collect    # saatlik: yeni videolar + snapshot
+    .venv/bin/python -m collector analyze    # outlier analizi -> web/public/data/*.json
+    .venv/bin/python -m collector topics     # konu motoru -> web/public/data/topics.json
+    .venv/bin/python -m collector status     # veritabanı ve kota durumu
+"""
+import argparse
+
+from .analysis import analyze
+from .collect import backfill, collect
+from .storage import Storage
+from .topics import analyze_topics
+
+
+def status():
+    db = Storage()
+    q = lambda sql: db.db.execute(sql).fetchone()[0]
+    print(f"Kanal (aktif): {q('SELECT COUNT(*) FROM channels WHERE active=1')}")
+    print(f"Video: {q('SELECT COUNT(*) FROM videos')}")
+    print(f"Snapshot: {q('SELECT COUNT(*) FROM snapshots')}")
+    print(f"Son çalıştırma: {q('SELECT kind || \" \" || finished_at FROM runs ORDER BY id DESC LIMIT 1')}")
+    print(f"Bugün harcanan kota: {db.quota_today()} / 10000")
+
+
+def main():
+    p = argparse.ArgumentParser(prog="collector", description="Trend Radarı veri toplayıcı")
+    p.add_argument("komut", choices=["backfill", "collect", "analyze", "topics", "status"])
+    args = p.parse_args()
+    {"backfill": backfill, "collect": collect, "analyze": analyze, "topics": analyze_topics, "status": status}[args.komut]()
+
+
+if __name__ == "__main__":
+    main()

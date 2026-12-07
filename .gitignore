@@ -1,0 +1,30 @@
+# Gizli anahtarlar
+.env
+
+# Yerel veri
+data/*.db
+data/*.db-*
+data/raw/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Node
+node_modules/
+dist/
+.next/
+
+# macOS
+.DS_Store
+
+# Analizin ürettiği veri (her saat yeniden yazılır)
+web/public/data/
+
+# Saatlik görev logları
+data/logs/
+
+# Claude Code kişisel ayarları
+.claude/settings.local.json

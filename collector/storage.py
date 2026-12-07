@@ -1,0 +1,192 @@
+"""Veritabanı katmanı. Tüm okuma/yazma buradan geçer.
+
+Şimdilik SQLite. Firebase'e geçerken sadece bu dosya Firestore'a uyarlanacak.
+"""
+import json
+import sqlite3
+from datetime import datetime, timezone
+
+from .config import DB_PATH
+
+SCHEMA = """
+CREATE TABLE IF NOT EXISTS channels (
+    id TEXT PRIMARY KEY,
+    handle TEXT,
+    name TEXT,
+    category TEXT,
+    active INTEGER DEFAULT 1,
+    subscribers INTEGER,
+    video_count INTEGER,
+    view_count INTEGER,
+    uploads_playlist TEXT,
+    updated_at TEXT
+);
+CREATE TABLE IF NOT EXISTS videos (
+    id TEXT PRIMARY KEY,
+    channel_id TEXT REFERENCES channels(id),
+    title TEXT,
+    description TEXT,
+    published_at TEXT,
+    duration_s INTEGER,
+    is_short INTEGER,
+    live_status TEXT,      -- none / live / upcoming / was_live
+    tags TEXT,             -- JSON liste
+    thumbnail TEXT,
+    first_seen_at TEXT,
+    sponsored INTEGER DEFAULT 0  -- YouTube "ücretli tanıtım" bayrağı
+);
+CREATE INDEX IF NOT EXISTS idx_videos_channel ON videos(channel_id, published_at);
+CREATE INDEX IF NOT EXISTS idx_videos_published ON videos(published_at);
+CREATE TABLE IF NOT EXISTS snapshots (
+    video_id TEXT REFERENCES videos(id),
+    taken_at TEXT,
+    views INTEGER,
+    likes INTEGER,
+    comments INTEGER,
+    PRIMARY KEY (video_id, taken_at)
+);
+CREATE TABLE IF NOT EXISTS runs (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    kind TEXT,
+    started_at TEXT,
+    finished_at TEXT,
+    quota_used INTEGER,
+    note TEXT
+);
+"""
+
+
+def now_iso() -> str:
+    return datetime.now(timezone.utc).replace(microsecond=0).isoformat()
+
+
+class Storage:
+    def __init__(self, path=DB_PATH):
+        path.parent.mkdir(parents=True, exist_ok=True)
+        self.db = sqlite3.connect(path)
+        self.db.row_factory = sqlite3.Row
+        self.db.executescript(SCHEMA)
+        self._migrate()
+
+    def _migrate(self):
+        cols = {r["name"] for r in self.db.execute("PRAGMA table_info(videos)")}
+        if "sponsored" not in cols:
+            self.db.execute("ALTER TABLE videos ADD COLUMN sponsored INTEGER DEFAULT 0")
+            self.db.commit()
+
+    def commit(self):
+        self.db.commit()
+
+    # --- kanallar ---
+    def sync_channel_config(self, channels: list[dict]):
+        """channels.yaml'daki kanalları (ad, kategori, aktiflik) veritabanına yansıt."""
+        for c in channels:
+            self.db.execute(
+                """INSERT INTO channels (id, handle, name, category, active) VALUES (?,?,?,?,?)
+                   ON CONFLICT(id) DO UPDATE SET handle=excluded.handle, category=excluded.category,
+                   active=excluded.active""",
+                (c["id"], c["handle"], c["ad"], c["kategori"], 1 if c.get("aktif", True) else 0),
+            )
+
+    def update_channel_stats(self, item: dict):
+        st = item.get("statistics", {})
+        self.db.execute(
+            """UPDATE channels SET name=?, subscribers=?, video_count=?, view_count=?,
+               uploads_playlist=?, updated_at=? WHERE id=?""",
+            (
+                item["snippet"]["title"],
+                int(st["subscriberCount"]) if "subscriberCount" in st else None,
+                int(st.get("videoCount", 0)),
+                int(st.get("viewCount", 0)),
+                item["contentDetails"]["relatedPlaylists"]["uploads"],
+                now_iso(),
+                item["id"],
+            ),
+        )
+
+    def active_channels(self) -> list[sqlite3.Row]:
+        return self.db.execute("SELECT * FROM channels WHERE active=1").fetchall()
+
+    def channels_needing_stats(self, max_age_hours=24) -> list[str]:
+        rows = self.db.execute(
+            """SELECT id FROM channels WHERE active=1 AND (updated_at IS NULL
+               OR julianday('now') - julianday(updated_at) > ?/24.0)""",
+            (max_age_hours,),
+        ).fetchall()
+        return [r["id"] for r in rows]
+
+    # --- videolar ---
+    def known_video_ids(self, ids: list[str]) -> set[str]:
+        if not ids:
+            return set()
+        q = f"SELECT id FROM videos WHERE id IN ({','.join('?' * len(ids))})"
+        return {r["id"] for r in self.db.execute(q, ids)}
+
+    def recent_video_ids(self, days: int) -> list[str]:
+        rows = self.db.execute(
+            """SELECT v.id FROM videos v JOIN channels c ON c.id=v.channel_id
+               WHERE c.active=1 AND julianday('now') - julianday(v.published_at) <= ?""",
+            (days,),
+        ).fetchall()
+        return [r["id"] for r in rows]
+
+    def upsert_video(self, v: dict, duration_s: int, is_short: bool, live_status: str, sponsored: bool):
+        sn = v["snippet"]
+        thumbs = sn.get("thumbnails", {})
+        thumb = (thumbs.get("high") or thumbs.get("medium") or thumbs.get("default") or {}).get("url")
+        self.db.execute(
+            """INSERT INTO videos (id, channel_id, title, description, published_at, duration_s, is_short,
+                                   live_status, tags, thumbnail, first_seen_at, sponsored)
+               VALUES (?,?,?,?,?,?,?,?,?,?,?,?)
+               ON CONFLICT(id) DO UPDATE SET title=excluded.title, description=excluded.description,
+                 duration_s=excluded.duration_s, is_short=excluded.is_short,
+                 live_status=excluded.live_status, tags=excluded.tags, thumbnail=excluded.thumbnail,
+                 sponsored=excluded.sponsored""",
+            (
+                v["id"], sn["channelId"], sn["title"], sn.get("description", ""), sn["publishedAt"],
+                duration_s, int(is_short), live_status, json.dumps(sn.get("tags", [])), thumb, now_iso(),
+                int(sponsored),
+            ),
+        )
+
+    def add_snapshot(self, video_id: str, stats: dict, taken_at: str):
+        self.db.execute(
+            "INSERT OR REPLACE INTO snapshots VALUES (?,?,?,?,?)",
+            (
+                video_id, taken_at,
+                int(stats.get("viewCount", 0)),
+                int(stats["likeCount"]) if "likeCount" in stats else None,
+                int(stats["commentCount"]) if "commentCount" in stats else None,
+            ),
+        )
+
+    # --- çalıştırma kayıtları ---
+    def log_run(self, kind: str, started_at: str, quota: int, note: str = ""):
+        self.db.execute(
+            "INSERT INTO runs (kind, started_at, finished_at, quota_used, note) VALUES (?,?,?,?,?)",
+            (kind, started_at, now_iso(), quota, note),
+        )
+        self.commit()
+
+    def quota_today(self) -> int:
+        r = self.db.execute(
+            "SELECT COALESCE(SUM(quota_used),0) q FROM runs WHERE date(started_at)=date('now')"
+        ).fetchone()
+        return r["q"]
+
+    # --- analiz için ---
+    def videos_with_latest_snapshot(self) -> list[sqlite3.Row]:
+        """Her video için son snapshot ve kanal bilgisi."""
+        return self.db.execute(
+            """SELECT v.*, c.name AS channel_name, c.handle, c.category, c.subscribers,
+                      s.views, s.likes, s.comments, s.taken_at
+               FROM videos v
+               JOIN channels c ON c.id = v.channel_id
+               JOIN snapshots s ON s.video_id = v.id
+               WHERE s.taken_at = (SELECT MAX(taken_at) FROM snapshots WHERE video_id = v.id)"""
+        ).fetchall()
+
+    def snapshot_history(self, video_id: str) -> list[sqlite3.Row]:
+        return self.db.execute(
+            "SELECT taken_at, views FROM snapshots WHERE video_id=? ORDER BY taken_at", (video_id,)
+        ).fetchall()
