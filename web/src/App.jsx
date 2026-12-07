@@ -52,7 +52,7 @@ export default function App() {
     <div className="app">
       <header className="top">
         <div className="brand">
-          <span className="radar" aria-hidden="true" />
+          <span className="radar-logo" aria-hidden="true" />
           <h1>Trend Radarı</h1>
         </div>
         <nav className="tabs">
