@@ -166,6 +166,7 @@ def analyze(top: int = 25):
     db = Storage()
     rows, baselines = score_videos(db)
 
+    tags = config.load_tags()
     feed = []
     for v in rows:
         if v["outlier"] is None:
@@ -179,6 +180,7 @@ def analyze(top: int = 25):
             "video_id": v["id"],
             "url": f"https://www.youtube.com/watch?v={v['id']}",
             "title": v["title"],
+            "tags": [name for name, rx in tags if rx.search(v["title"].lower())],
             "thumbnail": v["thumbnail"],
             "channel": v["channel_name"],
             "handle": v["handle"],

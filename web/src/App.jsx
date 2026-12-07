@@ -80,7 +80,7 @@ export default function App() {
         <ErrorBoundary>{topics && <Radar data={topics} />}</ErrorBoundary>
       </div>
       <div hidden={tab !== "akis"}>
-        <ErrorBoundary>{outliers && <Feed data={outliers} />}</ErrorBoundary>
+        <ErrorBoundary>{outliers && <Feed data={outliers} topics={topics} />}</ErrorBoundary>
       </div>
       <div hidden={tab !== "kanallar"}>
         <ErrorBoundary>{outliers && channels && <Channels channels={channels.items} feed={outliers.items} />}</ErrorBoundary>
@@ -96,8 +96,19 @@ const toggler = (setter) => (v) =>
     return n;
   });
 
-function Feed({ data }) {
+const TAG_CHIPS_MAX = 24;
+
+// Kart etiketleri: config/etiketler.yaml'dan gelen sabit etiketler + videonun girdiği radar konuları
+function withTags(items, topicsByVideo) {
+  return items.map((v) => {
+    const radar = (topicsByVideo.get(v.video_id) || []).filter((n) => !(v.tags || []).includes(n));
+    return { ...v, tags: v.tags || [], radar_topics: radar, all_tags: [...(v.tags || []), ...radar] };
+  });
+}
+
+function Feed({ data, topics }) {
   const [format, setFormat] = useState("all");
+  const [tagSel, setTagSel] = useState(new Set());
   const [maxAge, setMaxAge] = useState(72);
   const [minOutlier, setMinOutlier] = useState(2);
   const [tiers, setTiers] = useState(new Set());
@@ -106,8 +117,27 @@ function Feed({ data }) {
   const [q, setQ] = useState("");
   const [showSponsored, setShowSponsored] = useState(false);
 
-  const allItems = data.items;
-  const sponsoredItems = data.sponsored ?? [];
+  // Radar konuları (İzleniyor hariç): video -> konu adları
+  const topicsByVideo = useMemo(() => {
+    const m = new Map();
+    for (const t of topics?.items ?? []) {
+      if (t.stage === "izleniyor") continue;
+      for (const v of t.videos ?? []) m.set(v.video_id, [...(m.get(v.video_id) || []), t.name]);
+    }
+    return m;
+  }, [topics]);
+  const allItems = useMemo(() => withTags(data.items, topicsByVideo), [data.items, topicsByVideo]);
+  const sponsoredItems = useMemo(() => withTags(data.sponsored ?? [], topicsByVideo), [data.sponsored, topicsByVideo]);
+  const radarNames = useMemo(() => new Set([...topicsByVideo.values()].flat()), [topicsByVideo]);
+  // Filtre çubuğu: en sık etiketler (sayıyla)
+  const tagOptions = useMemo(() => {
+    const c = new Map();
+    for (const v of allItems) for (const t of v.all_tags) c.set(t, (c.get(t) || 0) + 1);
+    return [...c.entries()]
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, TAG_CHIPS_MAX)
+      .map(([t, n]) => [t, `${radarNames.has(t) ? "◉ " : ""}${t} ${n}`]);
+  }, [allItems, radarNames]);
   const hasVelocity = allItems.some((v) => v.views_per_hour != null);
 
   const [items, sponsoredMatching] = useMemo(() => {
@@ -118,6 +148,7 @@ function Feed({ data }) {
       (v.outlier ?? 0) >= minOutlier &&
       (tiers.size === 0 || tiers.has(v.channel_tier)) &&
       (cats.size === 0 || cats.has(v.category)) &&
+      (tagSel.size === 0 || v.all_tags.some((t) => tagSel.has(t))) &&
       (!query || fold(`${v.title} ${v.channel}`).includes(query));
     const sponsoredHits = sponsoredItems.filter(pass);
     const list = [...allItems.filter(pass), ...(showSponsored ? sponsoredHits : [])];
@@ -128,7 +159,7 @@ function Feed({ data }) {
       izlenme: (v) => v.views ?? -1,
     }[sort];
     return [list.sort((a, b) => key(b) - key(a)), sponsoredHits.length];
-  }, [allItems, sponsoredItems, format, maxAge, minOutlier, tiers, cats, sort, q, showSponsored]);
+  }, [allItems, sponsoredItems, format, maxAge, minOutlier, tiers, cats, tagSel, sort, q, showSponsored]);
 
   return (
     <main>
@@ -159,6 +190,15 @@ function Feed({ data }) {
             Sponsorluları göster ({sponsoredMatching})
           </label>
         </div>
+        {tagOptions.length > 0 && (
+          <div className="row tag-row">
+            <span className="row-label" title="Başlıktaki konu etiketleri (config/etiketler.yaml) ve ◉ radar konuları. Birden fazla seçilirse herhangi biri yeter.">Konu</span>
+            <Chips options={tagOptions} selected={tagSel} onToggle={toggler(setTagSel)} />
+            {tagSel.size > 0 && (
+              <button className="chip clear" onClick={() => setTagSel(new Set())}>Temizle</button>
+            )}
+          </div>
+        )}
       </section>
 
       <p className="summary">

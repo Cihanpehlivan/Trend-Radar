@@ -31,6 +31,7 @@ Bu, yeni bir sohbette kaldığımız yerden devam edebilmenin tek yolu. Atlama.
 - `data/radar.db` — SQLite (lokal). Git'e girmez.
 - `config/channels.yaml` — taranan kanal listesi.
 - `config/topics.yaml` — konu motoru ayarları: elle birleştirme (`birlestir`), yok sayma (`yoksay`).
+- `config/etiketler.yaml` — Outlier Akışı konu etiketleri (Claude, Gemini, Antigravity…): başlıkta tam kelime eşleşmesi. Radar konuları (İzleniyor hariç) ön yüzde ◉ ile ayrıca etiket olur.
 - `web/` — statik ön yüz (Vite + React), analizin ürettiği JSON dosyalarını okur.
 - `docs/PLAN.md` — tam plan ve metodoloji.
 

@@ -1,6 +1,7 @@
 """Ayarlar: .env ve config/channels.yaml okuma, JSON çıktı yazma."""
 import json
 import os
+import re
 from pathlib import Path
 
 import yaml
@@ -8,6 +9,7 @@ import yaml
 ROOT = Path(__file__).resolve().parent.parent
 DB_PATH = ROOT / "data" / "radar.db"
 CHANNELS_PATH = ROOT / "config" / "channels.yaml"
+TAGS_PATH = ROOT / "config" / "etiketler.yaml"
 WEB_DATA_DIR = ROOT / "web" / "public" / "data"
 
 # Kaç günlük videoları saatlik takip ediyoruz
@@ -42,6 +44,18 @@ def youtube_api_key() -> str:
 def load_channels() -> list[dict]:
     data = yaml.safe_load(CHANNELS_PATH.read_text(encoding="utf-8"))
     return data["kanallar"]
+
+
+def load_tags() -> list[tuple[str, "re.Pattern"]]:
+    """config/etiketler.yaml -> [(etiket, başlıkta tam kelime arayan desen)]."""
+    if not TAGS_PATH.exists():
+        return []
+    data = yaml.safe_load(TAGS_PATH.read_text(encoding="utf-8")) or {}
+    tags = []
+    for name, words in (data.get("etiketler") or {}).items():
+        alt = "|".join(re.escape(str(w).lower()) for w in words)
+        tags.append((str(name), re.compile(rf"(?<![a-z0-9])(?:{alt})(?![a-z0-9])")))
+    return tags
 
 
 def write_json(path: Path, data) -> None:

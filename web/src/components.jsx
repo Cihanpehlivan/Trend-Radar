@@ -85,6 +85,16 @@ export function VideoCard({ v }) {
       </div>
       <div className="body">
         <h3 title={v.title}>{v.title}</h3>
+        {(v.tags?.length > 0 || v.radar_topics?.length > 0) && (
+          <div className="tags">
+            {(v.radar_topics || []).map((t) => (
+              <span key={"r" + t} className="tag radar" title="Radar konusu: bu video Radar sekmesindeki bir dalgada">◉ {t}</span>
+            ))}
+            {(v.tags || []).map((t) => (
+              <span key={t} className="tag">{t}</span>
+            ))}
+          </div>
+        )}
         <div className="meta">
           <span className="channel">{v.channel}</span>
           <span className={"tier t-" + v.channel_tier}>{TIER[v.channel_tier]}</span>

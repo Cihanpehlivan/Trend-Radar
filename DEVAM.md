@@ -52,6 +52,12 @@
 
 ## Son durum
 
+### 2026-12-07 (15) — Outlier Akışı'na konu etiketleri
+- `config/etiketler.yaml`: 22 etiket (Claude, ChatGPT, Gemini, Antigravity, Grok, NVIDIA, Qwen, Ajanlar…), yalnız **başlıkta** tam kelime eşleşmesi (açıklamanın sponsor cümlesi etiketi bozmasın). `analysis.py` her videoya `tags` ekler.
+- Ön yüz: kartta etiketler; videonun girdiği radar konuları (İzleniyor hariç) ◉ ile ayrı renkte. Akışta "Konu" filtre satırı: en sık 24 etiket sayısıyla, çoklu seçim (herhangi biri).
+- İlk sonuç: 749 videonun 362'si etiketli (Claude 182, Ajanlar 64, ChatGPT 61, Gemini 44).
+- Not: aynı şey iki kez görünebilir (sabit "Antigravity" + radar "◉ Google Antigravity"). Rahatsız ederse birleştirilebilir.
+
 ### 2026-12-07 (14) — Tahmin günlüğü (doğruluk ölçümü)
 - Zayıf nokta incelemesinde en büyük eksik: radarın doğru olup olmadığını ölçen bir şey yoktu. Kuruldu:
   - `predictions` tablosu (`storage.py`): `topics` her çalıştığında o günün konuları, aşamaları ve öbekleri yazılır (gün başına konu başına son kayıt).

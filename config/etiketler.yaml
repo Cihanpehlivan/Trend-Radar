@@ -1,0 +1,28 @@
+# Outlier Akışı'ndaki konu etiketleri (video başlığında aranır, büyük/küçük harf fark etmez).
+# Bir etiketin birden fazla yazılışı olabilir: biri başlıkta tam kelime olarak geçerse etiket eklenir.
+# Etiket eklemek için: ad ve kelimeleri yaz, analizi yeniden çalıştır (python -m collector analyze).
+# Radar konuları (Radar sekmesindeki dalgalar) ayrıca otomatik etiket olur; onları buraya yazma.
+
+etiketler:
+  Claude: [claude, anthropic, opus, sonnet, haiku, fable]
+  ChatGPT: [chatgpt, openai, gpt, codex, sora]
+  Gemini: [gemini, deepmind, veo, notebooklm, nano banana]
+  Antigravity: [antigravity]
+  Grok: [grok, xai]
+  NVIDIA: [nvidia]
+  Qwen: [qwen]
+  DeepSeek: [deepseek]
+  MiniMax: [minimax]
+  GLM: [glm]
+  Llama: [llama]
+  Hermes: [hermes]
+  Seedance: [seedance]
+  Kling: [kling]
+  Midjourney: [midjourney]
+  n8n: [n8n]
+  MCP: [mcp]
+  LangChain: [langchain, langsmith, langgraph]
+  Ollama: [ollama]
+  OpenRouter: [openrouter]
+  Cursor: [cursor]
+  Ajanlar: [agent, agents, agentic]
