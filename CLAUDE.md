@@ -57,6 +57,7 @@ python3 -m venv .venv && .venv/bin/pip install -r requirements.txt   # ilk kurul
 .venv/bin/python -m collector analyze    # outlier analizi -> web/public/data/outliers.json, channels.json
 .venv/bin/python -m collector topics     # konu motoru -> web/public/data/topics.json (aşamalar, zaman çizelgesi)
 .venv/bin/python -m collector turkce     # Türkçe boşluk kontrolü -> topics.json "tr" (search.list 100 birim; konu başına günde 1, tur başına en fazla 5)
+.venv/bin/python -m collector notify     # yeni Sinyal/Yükselen için masaüstü bildirimi (Mac: osascript, Windows: PowerShell; TREND_RADAR_NOTIFY=0 kapatır)
 .venv/bin/python -m collector evaluate   # tahmin günlüğü: 7 gün önceki aşamalar tuttu mu -> web/public/data/accuracy.json
 .venv/bin/python -m collector status     # video/snapshot sayısı, bugünkü kota
 ```

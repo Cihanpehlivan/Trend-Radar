@@ -5,6 +5,7 @@
     .venv/bin/python -m collector analyze    # outlier analizi -> web/public/data/*.json
     .venv/bin/python -m collector topics     # konu motoru -> web/public/data/topics.json
     .venv/bin/python -m collector turkce     # Türkçe boşluk kontrolü (search.list, konu başına günde 1, tur başına en fazla 5)
+    .venv/bin/python -m collector notify     # yeni Sinyal/Yükselen için masaüstü bildirimi (TREND_RADAR_NOTIFY=0 kapatır)
     .venv/bin/python -m collector evaluate   # tahmin günlüğü: 7 gün önceki aşamalar tuttu mu
     .venv/bin/python -m collector status     # veritabanı ve kota durumu
 """
@@ -14,6 +15,7 @@ from .analysis import analyze
 from .collect import backfill, collect
 from .evaluate import evaluate
 from .turkce import check as turkce
+from .notify import notify
 from .storage import Storage
 from .topics import analyze_topics
 
@@ -31,9 +33,9 @@ def status():
 
 def main():
     p = argparse.ArgumentParser(prog="collector", description="Trend Radarı veri toplayıcı")
-    p.add_argument("komut", choices=["backfill", "collect", "analyze", "topics", "turkce", "evaluate", "status"])
+    p.add_argument("komut", choices=["backfill", "collect", "analyze", "topics", "turkce", "notify", "evaluate", "status"])
     args = p.parse_args()
-    {"backfill": backfill, "collect": collect, "analyze": analyze, "topics": analyze_topics, "turkce": turkce, "evaluate": evaluate, "status": status}[args.komut]()
+    {"backfill": backfill, "collect": collect, "analyze": analyze, "topics": analyze_topics, "turkce": turkce, "notify": notify, "evaluate": evaluate, "status": status}[args.komut]()
 
 
 if __name__ == "__main__":

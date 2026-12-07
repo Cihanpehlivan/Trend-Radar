@@ -52,6 +52,12 @@
 
 ## Son durum
 
+### 2026-12-07 (18) — Yeni sinyal bildirimi; Alibaba ve Masterclass yok sayıldı
+- `collector/notify.py` + `python -m collector notify` (saatlik taramada `turkce`'den sonra; hata taramayı durdurmaz). Bir konu Sinyal ya da Yükselen aşamasına **ilk** girdiğinde bir kez bildirilir; Sinyal → Yükselen geçişi yeniden bildirilir. Kayıt `notified` tablosu. Aynı turdaki yeni konular tek bildirimde (en fazla 4 satır), her satırda aşama, 3 günlük kanal sayısı, Türkçe durumu.
+- Mac: `osascript` (display notification, "Glass" sesi). Windows: PowerShell ile yerleşik bildirim (uygulama adı "Windows PowerShell" görünür). Windows'ta denendi: gösterildi. **Mac'te denenmedi**; launchd görevinden bildirim gelmezse Sistem Ayarları › Bildirimler'de "Script Editor"/osascript izinlerine bak. Kapatmak: `TREND_RADAR_NOTIFY=0`.
+- Bildirimin tıklanınca panoyu açması yok (osascript sınırı).
+- `config/topics.yaml` › `yoksay`: `alibaba`, `masterclass` (genel kelimeler, ilgisiz videoları tek konu sanıyordu).
+
 ### 2026-12-07 (17) — "Bugün ne çekmeli?" kartı
 - Radar sekmesinin üstünde 3 fırsat (`web/src/Radar.jsx` › `pickTopics`, yalnız ön yüz). Puan = Türkçe ağırlığı (yok 1, az 0.6, bilinmiyor 0.5, var 0.15) × aşama (Yükselen 1, Sinyal 0.85, Zirve 0.4) × (1 + ln(1 + momentum)); ana akımdakiler hariç. Kartta: aşama, Türkçe durumu, 3 günlük kanal sayısı, medyan, ivme, ilk görülme, en iyi örnek video. Tıklayınca konu detayı.
 - İlk sonuç: Alibaba, Baidu Unlimited SVG, Qwen4-35B (hepsi Türkçe'de yok). "Alibaba" gibi genel şirket adları zayıf konu (en iyi videosu konu dışı): konu motoru gürültüsü, `topics.yaml` › `yoksay` ya da birleştirme ile düzeltilebilir.

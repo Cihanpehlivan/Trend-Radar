@@ -72,6 +72,13 @@ CREATE TABLE IF NOT EXISTS tr_checks (
     count INTEGER,
     videos TEXT            -- JSON: bulunan Türkçe videolar
 );
+-- Masaüstü bildirimi (collector/notify.py): hangi konu hangi aşamada bildirildi
+CREATE TABLE IF NOT EXISTS notified (
+    topic_id TEXT,
+    stage TEXT,
+    notified_at TEXT,
+    PRIMARY KEY (topic_id, stage)
+);
 CREATE TABLE IF NOT EXISTS runs (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     kind TEXT,
@@ -224,6 +231,15 @@ class Storage:
             "INSERT OR REPLACE INTO tr_checks (topic_id, checked_at, query, status, count, videos) VALUES (?,?,?,?,?,?)",
             (topic_id, checked_at, query, status, count, json.dumps(videos, ensure_ascii=False)),
         )
+        self.db.commit()
+
+    # --- bildirim ---
+    def notified_keys(self) -> set:
+        return {(r["topic_id"], r["stage"]) for r in self.db.execute("SELECT topic_id, stage FROM notified")}
+
+    def mark_notified(self, keys: list, at: str):
+        self.db.executemany("INSERT OR IGNORE INTO notified (topic_id, stage, notified_at) VALUES (?,?,?)",
+                            [(k[0], k[1], at) for k in keys])
         self.db.commit()
 
     # --- çalıştırma kayıtları ---
