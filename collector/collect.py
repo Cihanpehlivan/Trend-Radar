@@ -10,8 +10,6 @@ from . import config
 from .storage import Storage, now_iso
 from .youtube import YouTube, YouTubeError, chunks, parse_duration
 
-# Bir turda en fazla kaç videonun Shorts olup olmadığı doğrulanır (kotasız, ~0.8 sn/video; "Şimdi tara" uzamasın)
-SHORTS_CHECK_LIMIT = 100
 
 
 def _live_status(v: dict) -> str:
@@ -33,6 +31,7 @@ def _store_videos(db: Storage, items: list[dict], taken_at: str) -> int:
     for v in items:
         dur = parse_duration((v.get("contentDetails") or {}).get("duration", ""))
         live = _live_status(v)
+        # Shorts yalnız süreyle ayrılır (ek ağ kontrolü yok): ≤180 sn ve canlı yayın değil
         is_short = live == "none" and 0 < dur <= config.SHORTS_MAX_SECONDS
         sponsored = bool((v.get("paidProductPlacementDetails") or {}).get("hasPaidProductPlacement", False))
         db.upsert_video(v, _published_at(v), dur, is_short, live, sponsored)
@@ -71,19 +70,6 @@ def _fetch_and_store(db: Storage, yt: YouTube, ids: list[str], taken_at: str, er
     return n
 
 
-def classify_shorts(db: Storage, yt: YouTube, limit: int = SHORTS_CHECK_LIMIT) -> int:
-    """≤180 sn videoların gerçekten Shorts olup olmadığını youtube.com/shorts ile doğrular."""
-    done = 0
-    for vid in db.short_candidates(config.SHORTS_MAX_SECONDS, limit):
-        res = yt.is_short(vid)
-        if res is None:
-            continue
-        db.set_short(vid, res)
-        db.commit()  # hemen yaz: ağ isteği sürerken veritabanı kilitli kalmasın
-        done += 1
-    return done
-
-
 def backfill():
     """İlk kurulum: kanal bilgileri + her kanalın son 50 videosu."""
     started = now_iso()
@@ -109,7 +95,6 @@ def backfill():
             n = _fetch_and_store(db, yt, ids, now_iso(), errors)
             total += n
             print(f"  [{i}/{len(channels)}] {c['name']}: {n} video")
-        classify_shorts(db, yt, limit=10_000)
     except YouTubeError as e:
         if not e.quota:
             raise
@@ -120,11 +105,11 @@ def backfill():
 
 
 def collect():
-    """Saatlik: RSS ile yeni videolar + son 14 günün videoları için snapshot."""
+    """Saatlik: RSS ile yeni videolar + son TRACK_DAYS (30) günün videoları için snapshot."""
     started = now_iso()
     db = Storage()
     yt = YouTube(config.youtube_api_key())
-    new_ids, n, shorts, errors = [], 0, 0, []
+    new_ids, n, errors = [], 0, []
     try:
         db.sync_channel_config(config.load_channels())
         _refresh_channels(db, yt, db.channels_needing_stats())
@@ -140,7 +125,6 @@ def collect():
 
         ids = list(dict.fromkeys(db.recent_video_ids(config.TRACK_DAYS) + new_ids))
         n = _fetch_and_store(db, yt, ids, now_iso(), errors)
-        shorts = classify_shorts(db, yt)
     except YouTubeError as e:
         if not e.quota:
             raise
@@ -148,5 +132,5 @@ def collect():
     finally:
         note = f"{n} snapshot, {len(new_ids)} yeni video" + (f", {len(errors)} hata" if errors else "")
         db.log_run("collect", started, yt.quota_used, note)
-    print(f"Bitti: {len(new_ids)} yeni video, {n} snapshot, {shorts} Shorts doğrulaması, {yt.quota_used} kota birimi "
+    print(f"Bitti: {len(new_ids)} yeni video, {n} snapshot, {yt.quota_used} kota birimi "
           f"(bugün toplam {db.quota_today()}).")

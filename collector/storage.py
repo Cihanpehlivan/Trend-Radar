@@ -174,18 +174,6 @@ class Storage:
             ),
         )
 
-    def short_candidates(self, max_seconds: int, limit: int) -> list[str]:
-        """Süresi Shorts sınırında olup henüz doğrulanmamış videolar (en yeniler önce)."""
-        rows = self.db.execute(
-            """SELECT id FROM videos WHERE short_checked=0 AND live_status='none'
-               AND duration_s BETWEEN 1 AND ? ORDER BY published_at DESC LIMIT ?""",
-            (max_seconds, limit),
-        ).fetchall()
-        return [r["id"] for r in rows]
-
-    def set_short(self, video_id: str, is_short: bool):
-        self.db.execute("UPDATE videos SET is_short=?, short_checked=1 WHERE id=?", (int(is_short), video_id))
-
     # --- çalıştırma kayıtları ---
     def log_run(self, kind: str, started_at: str, quota: int, note: str = ""):
         self.db.execute(

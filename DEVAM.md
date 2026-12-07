@@ -52,6 +52,12 @@
 
 ## Son durum
 
+### 2026-12-07 (12) — 3 yeni kanal, 30 günlük pencere, Shorts yalnız süreyle
+- Kanal eklendi (97 kanal): Evan Burger (`@EvanBurgerAISystems`, araclar), Peter Yang (`@PeterYangYT`, araclar), Simon Scrapes (`@simonscrapes`, otomasyon). ID'ler API'den doğrulandı. Nate Herk zaten listedeydi.
+- `TRACK_DAYS` 14 → **30** (kullanıcının isteği: "son bir ayda kanal normalini katlayan videolar"). Outlier Akışı ve snapshot penceresi 30 gün; akışa "30 gün" filtresi, Kanallar sekmesi metinleri 30 gün. Saatlik tarama ~16 → ~30 kota (günde ~700). Konu motorunun 72 saat / 14 gün pencereleri değişmedi.
+- Shorts artık **yalnız süreyle** (≤180 sn) ayrılıyor; youtube.com/shorts HEAD kontrolü kaldırıldı (backfill 10+ dk → 1 dk). Bedeli: 61-180 sn'lik bazı normal videolar Shorts sayılabilir. Daha önce doğrulanmış (`short_checked=1`) videolar doğrulanmış değerini korur.
+- İlk sonuç: Evan Burger "Google Antigravity Just Dropped 10 MASSIVE Features" 105×.
+
 ### 2026-12-07 (11) — Windows'ta çalıştırma
 - Repo Windows'a klonlandı (`C:/Users/cihan2/Documents/Trend-Radar`). `.venv` (Python 3.12), web paketleri, `.env` kuruldu. Backfill (94 kanal, 2350 video, 96 kota), analyze, topics, web ekranı ve "Şimdi tara" düğmesi Windows'ta denendi: çalışıyor.
 - Uyarlamalar (Mac'i bozmaz): `scripts/hourly.sh` Python'u `.venv/bin` veya `.venv/Scripts`'te arar, `PYTHONUTF8=1`. `web/scan-api.js` Windows'ta Git Bash'i tam yoluyla çalıştırır (`bash` adı WSL'e gidebilir). `collector/` dosya okuma/yazmaları `encoding="utf-8"` (Windows varsayılanı cp1254; `channels.yaml` okunamıyordu). `requirements.txt` + `tzdata` (Windows'ta saat dilimi verisi yok).

@@ -52,7 +52,7 @@ Proje kökünden çalıştır. Python ortamı `.venv/` (Python 3.13).
 ```bash
 python3 -m venv .venv && .venv/bin/pip install -r requirements.txt   # ilk kurulum
 .venv/bin/python -m collector backfill   # kanal bilgisi + her kanalın son 50 videosu (~190 kota)
-.venv/bin/python -m collector collect    # saatlik: RSS ile yeni videolar + son 14 günün snapshot'ı (~16 kota)
+.venv/bin/python -m collector collect    # saatlik: RSS ile yeni videolar + son 30 günün snapshot'ı (~30 kota)
 .venv/bin/python -m collector analyze    # outlier analizi -> web/public/data/outliers.json, channels.json
 .venv/bin/python -m collector topics     # konu motoru -> web/public/data/topics.json (aşamalar, zaman çizelgesi)
 .venv/bin/python -m collector status     # video/snapshot sayısı, bugünkü kota

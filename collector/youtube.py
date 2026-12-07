@@ -83,19 +83,6 @@ class YouTube:
         ids = (e.find("yt:videoId", ATOM) for e in root.findall("a:entry", ATOM))
         return [x.text for x in ids if x is not None and x.text]
 
-    def is_short(self, video_id: str):
-        """youtube.com/shorts/<id> Shorts için 200 döner, normal videoyu /watch'a yönlendirir (303).
-        Kota harcamaz. Belirlenemezse None."""
-        try:
-            r = self.http.head(f"https://www.youtube.com/shorts/{video_id}", allow_redirects=False, timeout=15)
-        except requests.RequestException:
-            return None
-        if r.status_code == 200:
-            return True
-        if r.status_code in (301, 302, 303, 307, 308):
-            return False
-        return None
-
 
 def parse_duration(iso: str) -> int:
     """P1W2DT1H2M3S -> saniye."""

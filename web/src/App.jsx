@@ -135,7 +135,7 @@ function Feed({ data }) {
       <section className="filters">
         <div className="row">
           <Segmented options={[["all", "Tümü"], ["long", "Uzun"], ["short", "Shorts"]]} value={format} onChange={setFormat} />
-          <Segmented options={[[24, "24 saat"], [72, "3 gün"], [168, "7 gün"], [336, "14 gün"]]} value={maxAge} onChange={setMaxAge} />
+          <Segmented options={[[24, "24 saat"], [72, "3 gün"], [168, "7 gün"], [336, "14 gün"], [720, "30 gün"]]} value={maxAge} onChange={setMaxAge} />
           <label className="slider">
             En az <b>{times(minOutlier)}</b>
             <input type="range" min="1" max="10" step="0.5" value={minOutlier} onChange={(e) => setMinOutlier(+e.target.value)} />
@@ -221,7 +221,7 @@ function Channels({ channels, feed }) {
         </div>
       </section>
       <p className="summary">
-        <b>{rows.length}</b> kanal. <i>Öncülük skoru</i> Faz 3'te eklenecek; şimdilik son 14 günde kaç videosunun 2× üstüne çıktığı gösteriliyor.
+        <b>{rows.length}</b> kanal. <i>Öncülük skoru</i> Faz 3'te eklenecek; şimdilik son 30 günde kaç videosunun 2× üstüne çıktığı gösteriliyor.
       </p>
       {rows.length === 0 ? (
         <div className="empty">Bu kategoride kanal yok.</div>
@@ -235,8 +235,8 @@ function Channels({ channels, feed }) {
                 {th("subscribers", "Abone")}
                 {th("baseline_long", "Uzun video ort.", "Bir uzun videonun tahmini nihai izlenmesi (medyan)")}
                 {th("baseline_short", "Shorts ort.", "Bir Shorts'un tahmini nihai izlenmesi (medyan)")}
-                {th("hits", "2×+ video", "Son 14 günde kanal ortalamasının 2 katını geçen video sayısı")}
-                {th("best", "En iyi", "Son 14 gündeki en yüksek outlier")}
+                {th("hits", "2×+ video", "Son 30 günde kanal ortalamasının 2 katını geçen video sayısı")}
+                {th("best", "En iyi", "Son 30 gündeki en yüksek outlier")}
               </tr>
             </thead>
             <tbody>

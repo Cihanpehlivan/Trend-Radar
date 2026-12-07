@@ -11,7 +11,7 @@ CHANNELS_PATH = ROOT / "config" / "channels.yaml"
 WEB_DATA_DIR = ROOT / "web" / "public" / "data"
 
 # Kaç günlük videoları saatlik takip ediyoruz
-TRACK_DAYS = 14
+TRACK_DAYS = 30
 # Geriye dönük ilk çekimde kanal başına video sayısı (playlistItems 1 sayfa = 50)
 BACKFILL_VIDEOS = 50
 # Bu süreden kısa videolar Shorts sayılır (YouTube Shorts 3 dakikaya kadar)

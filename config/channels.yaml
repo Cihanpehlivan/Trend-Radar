@@ -210,6 +210,16 @@ kanallar:
     ad: "Ras Mic"
     kategori: araclar
     aktif: true
+  - id: UCP5kzvp_AUuNLdCFWoQjLFw
+    handle: "@EvanBurgerAISystems"
+    ad: "Evan Burger"
+    kategori: araclar
+    aktif: true
+  - id: UCnpBg7yqNauHtlNSpOl5-cg
+    handle: "@PeterYangYT"
+    ad: "Peter Yang"
+    kategori: araclar
+    aktif: true
 
   # --- kodlama ---
   - id: UCMwVTLZIRRUyyVrkjDpn4pA
@@ -327,6 +337,11 @@ kanallar:
   - id: UCSv4qL8vmoSH7GaPjuqRiCQ
     handle: "@vrsen"
     ad: "Arseny Shatokhin"
+    kategori: otomasyon
+    aktif: true
+  - id: UCdCR4-uYOg5ju-IUuDnfnQA
+    handle: "@simonscrapes"
+    ad: "Simon Scrapes"
     kategori: otomasyon
     aktif: true
 

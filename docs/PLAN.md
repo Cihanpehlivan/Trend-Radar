@@ -54,7 +54,7 @@ Momentum ve medyan kanal başına bir kez sayılır (kanalın o konudaki en iyi 
 - **İstatistikler:** YouTube Data API v3 `videos.list` (50 video = 1 birim). Günlük kota 10.000 birim.
 - **Geriye dönük:** `channels.list` → uploads playlist → `playlistItems.list` (1 birim / 50 video). Her kanalın son ~50 videosu ilk kurulumda çekilir, baseline hemen hesaplanır.
 - **YASAK/KAÇIN:** `search.list` (100 birim). Sadece Türkçe boşluk kontrolünde (Faz 4), günde birkaç kez.
-- **Snapshot:** son 14 gündeki videoların izlenme/beğeni/yorum sayıları saatlik kaydedilir. Hız ve ivme ancak bu zaman serisiyle ölçülür.
+- **Snapshot:** son 30 gündeki videoların izlenme/beğeni/yorum sayıları saatlik kaydedilir (2026-12-07'ye kadar 14 gün). Hız ve ivme ancak bu zaman serisiyle ölçülür.
 - **Konu çıkarma (Faz 2), yapay zeka API'si olmadan:** başlık + açıklamanın ilk cümlesinden 1-3 kelimelik öbekler çıkarılır. Video etiketleri kullanılmaz (kanallar etiketlere popüler her şeyi yazıp konuları şişiriyordu). Yazılışlar normalleşir (Qwen4 = Qwen 4, GPT-5.5 = gpt 5.5). "Özel ad gibi" öbekler (sayı içeren ya da sözlükte olmayan): son 72 saatte 2+ kanalda ya da son 14 günde 3+ kanalda geçen ve geçmişe göre en az 4 kat sıklaşanlar aday olur. Sıradan kelime öbekleri ("encryption") daha sıkı kuralla: 72 saatte 3+ kanal (ya da 14 günde 4+) ve neredeyse hiç geçmişi yok. Geçmişteki videoların %3'ünden fazlasında geçenler (ChatGPT, Claude) "her zaman var" sayılır. Aynı konunun öbekleri birleştirilir: yazım farkı, kelime alt kümesi ya da ortak videolar. Ayrıntı: `collector/topics.py` başındaki açıklama. Elle düzeltme: `config/topics.yaml`.
 
 ## Ekranlar
