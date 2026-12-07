@@ -21,6 +21,7 @@ yoksay:
   - livestream
   - papers
   - alibaba          # genel şirket adı: ilgisiz videoları topluyordu (Qwen ayrı konu olarak kalır)
+  - masterclass      # genel kelime: farklı konulardaki "masterclass" başlıklarını tek konu sanıyordu
 
 # Konu sayılmayacak ek kelimeler (öbeğin başında veya sonunda olamazlar).
 ek_dolgu_kelimeler: []
