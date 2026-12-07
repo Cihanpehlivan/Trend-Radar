@@ -49,7 +49,7 @@
 
 ### 2026-12-07 (7)
 - Proje git deposu yapıldı (`main`, ilk commit). README eklendi. `.gitignore`'a `data/logs/` ve `.claude/settings.local.json` eklendi; anahtar taraması temiz.
-- GitHub'a gönderim: kullanıcı github.com'da `trend-radari` adlı **özel** ve boş bir depo açacak; ardından `git push -u origin main`.
+- GitHub'a gönderildi: `github.com/Cihanpehlivan/Trend-Radar-` (herkese açık; kullanıcı onayladı). Yeni değişiklikler: commit + `git push`. Herkese açık olduğu için anahtar veya kişisel veri commit'lenmemeli.
 
 ### 2026-12-07 (6)
 - **Faz 2 tamam (v0):** `collector/topics.py` konu motoru: kelime öbeği patlama tespiti + kümeleme + aşamalar (sinyal/yükselen/zirve/sönen/izleniyor). Çıktı `web/public/data/topics.json`. Komut: `python -m collector topics`. Saatlik göreve eklendi.

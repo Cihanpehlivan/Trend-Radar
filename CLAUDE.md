@@ -78,7 +78,7 @@ launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.trendradari.collecto
 
 Plist'i değiştirirsen `~/Library/LaunchAgents/`'a tekrar kopyala, sonra durdur ve başlat.
 
-- **Git:** depo `github.com/Cihanpehlivan/trend-radari` (özel), dal `main`. `.env`, `data/` (veritabanı, loglar) ve `web/public/data/` git'e girmez; commit öncesi anahtar sızıntısı kontrol et. Bu Mac'te `gh` kurulu değil; push, macOS anahtar zincirindeki GitHub girişini kullanır.
+- **Git:** depo `github.com/Cihanpehlivan/Trend-Radar-` (herkese açık; kullanıcının onayıyla), dal `main`. `.env`, `data/` (veritabanı, loglar) ve `web/public/data/` git'e girmez; commit öncesi anahtar sızıntısı kontrol et. Bu Mac'te `gh` kurulu değil; push, macOS anahtar zincirindeki GitHub girişini kullanır.
 - **Proje konumu `~/Projeler/trend-avcısı`.** Masaüstü'ndeki `trend-avcısı` sadece kısayol (symlink). Proje Masaüstü'ne geri taşınmamalı: macOS, arka plan görevlerinin Masaüstü/Belgeler/İndirilenler'e erişimini engelliyor ("Operation not permitted").
 - HTTP için `requests` kullan (`urllib` değil): bu Mac'te Python'un sistem SSL sertifikaları eksik, `requests` kendi sertifika paketini (certifi) getiriyor.
 - Sponsorlu videolar (`paidProductPlacementDetails.hasPaidProductPlacement`) reklamla şişer: baseline'a ve sıralamaya girmez.
