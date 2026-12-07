@@ -50,6 +50,25 @@ export const CATEGORY = {
   anaakim: "Ana akım",
 };
 
+// Video açıları (collector/angles.py ile aynı anahtarlar)
+export const ANGLE = {
+  otorite: ["Otorite / konuk", "Tanınmış şirketten ya da kişiden konuşma, röportaj"],
+  karsilastirma: ["Karşılaştırma", "X mi Y mi, fiyat/performans kıyası"],
+  ucretsiz: ["Ücretsiz alternatif", "Bedava, açık kaynak, abonelik yok"],
+  kurdum: ["Kurdum / yaptım", "Bir şeyi baştan sona kurma hikâyesi"],
+  para: ["Para / fırsat", "Gelir, otomatik kazanç, iş fırsatı"],
+  deney: ["Denedim / test", "Kendi deneyimi, test, inceleme"],
+  lansman: ["Lansman haberi", "Yeni çıktı, duyuruldu, ilk bakış"],
+  rehber: ["Rehber / kurs", "Nasıl yapılır, eksiksiz anlatım"],
+  liste: ["Liste", "N araç, N yol, N ipucu"],
+  uyari: ["Uyarı / tartışma", "Tehlike, hata, gerçek yüz, drama"],
+  yaratici: ["Yaratıcı / anlatı", "Kısa film, klip, hikâye"],
+  sok: ["Şaşırtıcı iddia", "İnanılmaz, çılgın, kimse beklemiyordu"],
+  gorus: ["Görüş / analiz", "Neden, ne anlama geliyor, gelecek"],
+  diger: ["Diğer", "Belirgin bir kalıba uymayan başlık"],
+};
+export const angleName = (a) => (ANGLE[a] || [a])[0];
+
 // Outlier seviyesi -> renk sınıfı
 export function heat(x) {
   if (x >= 10) return "h5";

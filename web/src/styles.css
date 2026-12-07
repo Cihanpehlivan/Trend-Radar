@@ -360,3 +360,65 @@ button.link:hover { color: var(--text); }
   .timeline li { grid-template-columns: 1fr auto; }
   .timeline time { grid-column: 1 / -1; }
 }
+
+/* ---------- İçgörü katmanı ---------- */
+/* Kart: "Neden?" satırı */
+.why { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; font-size: 11.5px; cursor: help; }
+.why-label { color: var(--muted); font-weight: 600; margin-right: 2px; }
+.why-item { display: inline-flex; align-items: center; gap: 4px; padding: 1px 7px 1px 4px; border-radius: 999px; white-space: nowrap;
+  background: color-mix(in srgb, var(--accent) 10%, var(--panel-2)); color: var(--text); }
+.why-item i { font-style: normal; font-size: 10.5px; color: var(--accent); width: 12px; text-align: center; }
+.why-item.w-kanal i, .why-item.w-kitle i { color: #93c5fd; }
+.why-item.w-kapak i, .why-item.w-egri i { color: #fbbf24; }
+.why-item.w-otorite i { color: #f9a8d4; }
+.why-item.w-more { color: var(--muted); background: none; }
+
+/* Akış: "Ne çalışıyor?" */
+.ww-tabs { display: flex; gap: 4px; margin: 10px 0 2px; }
+.ww-tabs button { background: none; border: 1px solid var(--line); border-radius: 8px; padding: 4px 10px; font-size: 12.5px; color: var(--muted); cursor: pointer; }
+.ww-tabs button.on { color: var(--text); border-color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, var(--panel)); }
+.ww-table tr.clickable { cursor: pointer; }
+.ww-table tr.clickable:hover td { background: var(--panel-2); }
+.ww-table tr.on td { background: color-mix(in srgb, var(--accent) 12%, var(--panel)); }
+.ww-table td { white-space: nowrap; }
+.ww-ex { max-width: 320px; overflow: hidden; text-overflow: ellipsis; }
+.ww-ex a { color: var(--muted); }
+.ww-ex a:hover { color: var(--text); }
+.rate-bar { display: inline-block; width: 70px; height: 8px; border-radius: 4px; background: var(--panel-2); vertical-align: middle; margin-right: 6px; overflow: hidden; }
+.rate-bar > span { display: block; height: 100%; background: var(--muted); border-radius: 4px; }
+.rate-bar > span.up { background: var(--accent); }
+.rate-bar > span.down { background: #f87171; }
+.ww-thumbs { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; margin-top: 10px; }
+.ww-thumbs a { position: relative; display: block; aspect-ratio: 16 / 9; border-radius: 8px; overflow: hidden; background: var(--panel-2); }
+.ww-thumbs img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.ww-thumbs i { position: absolute; left: 4px; top: 4px; font-style: normal; font-size: 11px; font-weight: 700; padding: 0 5px; border-radius: 4px; color: #0b0f14; }
+.swatches { position: absolute; right: 4px; bottom: 4px; display: flex; gap: 2px; }
+.swatches b { width: 12px; height: 12px; border-radius: 3px; border: 1px solid rgb(255 255 255 / 0.5); }
+.angle-chip { margin: 0 6px; padding: 1px 9px; }
+
+/* Radar: teyit ve arama rozetleri */
+.flag.valid { background: #14532d; color: #bbf7d0; }
+.flag.single { background: #422006; color: #fde68a; }
+.flag.srch-tr { background: #0c4a6e; color: #bae6fd; }
+.flag.srch-no { background: #3f3f46; color: #d4d4d8; }
+
+/* Konu detayı: çekim brifi */
+.brief { margin-top: 16px; padding: 12px 14px 14px; border: 1px solid color-mix(in srgb, var(--accent) 40%, var(--line)); border-radius: 12px; background: var(--panel); }
+.brief > header { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.brief > header h4 { margin: 0 6px 0 0; color: var(--text); }
+.brief > header .chip { margin-left: auto; }
+.brief h5 { margin: 12px 0 6px; font-size: 12px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; }
+.brief h5 small { text-transform: none; letter-spacing: 0; font-weight: 400; margin-left: 6px; }
+.brief p { margin: 4px 0; font-size: 13.5px; }
+.brief-why { color: var(--muted); }
+.brief-sub { color: var(--muted); font-size: 12.5px !important; }
+.brief-warn { color: #fbbf24; cursor: help; }
+.brief-grid { display: grid; grid-template-columns: 1fr 1.4fr; gap: 12px; }
+.brief-refs, .brief-qs { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; font-size: 13px; }
+.brief-refs a, .brief-qs a { color: var(--text); }
+.brief-refs a:hover, .brief-qs a:hover { color: var(--accent); }
+.brief-qs small { color: var(--muted); }
+.brief-search { display: flex; flex-wrap: wrap; gap: 5px; }
+.kw { font-size: 12px; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); }
+.kw.tr { border-color: #0369a1; color: #bae6fd; }
+@media (max-width: 640px) { .brief-grid { grid-template-columns: 1fr; } .ww-ex { max-width: 160px; } }

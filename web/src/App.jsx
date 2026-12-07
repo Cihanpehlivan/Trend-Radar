@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Chips, ErrorBoundary, PatternTable, Segmented, VideoCard } from "./components.jsx";
+import { Chips, ErrorBoundary, Segmented, VideoCard } from "./components.jsx";
+import { WhatWorks } from "./insights.jsx";
 import Radar from "./Radar.jsx";
 import ScanButton from "./ScanButton.jsx";
-import { CATEGORY, TIER, ago, fold, heat, num, times } from "./format.js";
+import { CATEGORY, TIER, ago, angleName, fold, heat, num, times } from "./format.js";
 
 const REFRESH_MS = 5 * 60 * 1000;
 const CREATOR_CATS = ["haber", "araclar", "kodlama", "otomasyon", "gorsel_video", "arastirma"];
@@ -110,6 +111,7 @@ function withTags(items, topicsByVideo) {
 function Feed({ data, topics }) {
   const [format, setFormat] = useState("all");
   const [tagSel, setTagSel] = useState(new Set());
+  const [angleSel, setAngleSel] = useState(null);
   const [maxAge, setMaxAge] = useState(72);
   const [minOutlier, setMinOutlier] = useState(2);
   const [tiers, setTiers] = useState(new Set());
@@ -158,7 +160,8 @@ function Feed({ data, topics }) {
       (cats.size === 0 || cats.has(v.category)) &&
       (tagSel.size === 0 || v.all_tags.some((t) => tagSel.has(t))) &&
       (!query || fold(`${v.title} ${v.channel}`).includes(query));
-    const pass = (v) => passBase(v) && (v.outlier ?? 0) >= minOutlier;
+    // Açı süzgeci tabanda yok: "Ne çalışıyor?" tablosu tüm açıları karşılaştırabilsin
+    const pass = (v) => passBase(v) && (v.outlier ?? 0) >= minOutlier && (!angleSel || v.angle === angleSel);
     const sponsoredHits = sponsoredItems.filter(pass);
     const list = [...allItems.filter(pass), ...(showSponsored ? sponsoredHits : [])];
     const key = {
@@ -169,7 +172,7 @@ function Feed({ data, topics }) {
       etkilesim: (v) => v.engagement_ratio ?? -1,
     }[sort];
     return [list.sort((a, b) => key(b) - key(a)), sponsoredHits.length, allItems.filter(passBase)];
-  }, [allItems, sponsoredItems, format, maxAge, minOutlier, tiers, cats, tagSel, sort, q, showSponsored]);
+  }, [allItems, sponsoredItems, format, maxAge, minOutlier, tiers, cats, tagSel, sort, q, showSponsored, angleSel]);
 
   return (
     <main>
@@ -229,10 +232,15 @@ function Feed({ data, topics }) {
 
       <p className="summary">
         <b>{items.length}</b> video, kendi kanal ortalamasının en az <b>{times(minOutlier)}</b> üstünde.
+        {angleSel && (
+          <button className="chip on angle-chip" onClick={() => setAngleSel(null)} title="Açı süzgecini kaldır">
+            Açı: {angleName(angleSel)} ✕
+          </button>
+        )}
         {!hasVelocity && " İzlenme hızı, toplayıcı birkaç saat ölçüm aldıktan sonra görünecek."}
       </p>
 
-      <PatternTable videos={patternBase} minN={3} />
+      <WhatWorks videos={patternBase} angleSel={angleSel} onAngle={setAngleSel} />
 
       {allItems.length === 0 ? (
         <div className="empty">Henüz veri yok. Toplayıcı ilk ölçümleri aldıktan sonra videolar burada görünecek.</div>

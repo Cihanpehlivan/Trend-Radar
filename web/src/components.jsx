@@ -5,15 +5,24 @@ import { titlePatterns } from "./patterns.js";
 // Başlık kalıpları: verilen videolarda hangi başlık biçimi daha yüksek outlier getirmiş?
 // "Fark" = kalıplı videoların medyan outlier'ı / kalıpsızların medyanı. Az videoda yalnız ipucudur.
 export function PatternTable({ videos, open = false, minN = 2, title = "Başlık kalıpları" }) {
-  const rows = titlePatterns(videos, minN);
   const n = videos.filter((v) => v.outlier != null).length;
-  if (rows.length === 0) return null;
-  const maxLog = Math.max(...rows.map((r) => Math.abs(Math.log(r.lift || 1))), 0.1);
+  if (titlePatterns(videos, minN).length === 0) return null;
   return (
     <details className="patterns" open={open}>
       <summary>
         <b>{title}</b> · {n} videoda hangi başlık biçimi kanal normalini daha çok aştı?
       </summary>
+      <PatternBody videos={videos} minN={minN} />
+    </details>
+  );
+}
+
+export function PatternBody({ videos, minN = 2 }) {
+  const rows = titlePatterns(videos, minN);
+  if (rows.length === 0) return <p className="pat-note">Bu filtrelerde yeterli video yok.</p>;
+  const maxLog = Math.max(...rows.map((r) => Math.abs(Math.log(r.lift || 1))), 0.1);
+  return (
+    <>
       <table className="pat-table">
         <thead>
           <tr>
@@ -42,7 +51,7 @@ export function PatternTable({ videos, open = false, minN = 2, title = "Başlık
         </tbody>
       </table>
       <p className="pat-note">Kural tabanlı eşleşme (İngilizce başlıklar). Video sayısı azsa fark şans eseri olabilir; 10+ videolu kalıplara daha çok güven.</p>
-    </details>
+    </>
   );
 }
 
@@ -104,14 +113,36 @@ export function Sparkline({ points }) {
   );
 }
 
+// "Neden patladı?": collector/icgoru.py'nin kural tabanlı gerekçeleri. Kanıt değil, olası sebepler.
+const WHY_MAX = 4;
+export function Why({ why, max = WHY_MAX }) {
+  if (!why?.length) return null;
+  const shown = why.slice(0, max);
+  const rest = why.slice(max);
+  return (
+    <div className="why" title={"Olası sebepler (kural tabanlı, kesin değil):\n" + why.map((w) => `${w.icon} ${w.label}: ${w.tip}`).join("\n")}>
+      <span className="why-label">Neden?</span>
+      {shown.map((w) => (
+        <span key={w.k + w.label} className={"why-item w-" + w.k} title={w.tip}>
+          <i aria-hidden="true">{w.icon}</i>
+          {w.label}
+        </span>
+      ))}
+      {rest.length > 0 && <span className="why-item w-more">+{rest.length}</span>}
+    </div>
+  );
+}
+
 // Skoru yorumlarken bilinmesi gerekenler: tek satır, küçük simgeli notlar (ayrıntı fareyle üstüne gelince)
 function CardNotes({ v }) {
   const notes = [];
   if (v.sponsored) notes.push(["warn", "$", "Sponsorlu", "Ücretli tanıtım: izlenme reklamla gelmiş olabilir."]);
-  if (v.engagement_flag === "yuksek")
-    notes.push(["good", "♥", "Yüksek etkileşim", `Beğeni + yorum oranı bu kanalın normalinin ${times(v.engagement_ratio)} katı: izleyici konuya gerçekten ilgi gösteriyor.`]);
-  if (v.engagement_flag === "dusuk")
-    notes.push(["bad", "♡", "Düşük etkileşim", `Beğeni + yorum oranı bu kanalın normalinin ${times(v.engagement_ratio)} katı: izlenme dış trafikten (öneri, tıklama tuzağı, paylaşım) gelmiş olabilir.`]);
+  // Etkileşim artık "Neden?" satırında yorumlanıyor (kitlesinin dışına çıktı / izleyici çok ilgili).
+  // Gerekçesi olmayan (2× altı) videoda yüksek etkileşim yine not olarak görünsün.
+  if (!v.why?.length && v.engagement_flag === "yuksek")
+    notes.push(["good", "♥", "İzleyici çok ilgili", `Beğeni + yorum oranı bu kanalın normalinin ${times(v.engagement_ratio)} katı.`]);
+  if (v.questions?.length)
+    notes.push(["info", "?", `${v.questions.length} izleyici sorusu`, "Yorumlardaki sorular (beğeniye göre):\n• " + v.questions.map((q) => q.text).join("\n• ")]);
   if (v.channel_rising)
     notes.push(["info", "↗", "Kanal yükselişte", `Kanalın son videoları da normalin üstünde (medyan ${times(v.channel_trend)}): tek video değil, kanalın tamamı yükseliyor olabilir.`]);
   if (v.low_confidence)
@@ -145,6 +176,7 @@ export function VideoCard({ v }) {
       </div>
       <div className="body">
         <h3 title={v.title}>{v.title}</h3>
+        <Why why={v.why} />
         <CardNotes v={v} />
         {(v.tags?.length > 0 || v.radar_topics?.length > 0) && (
           <div className="tags">

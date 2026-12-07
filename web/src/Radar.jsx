@@ -103,12 +103,34 @@ function TrFlag({ tr }) {
   );
 }
 
+// Teyit: konu kaç ayrı içerik üreticisi kanalında 2×+ yaptı (tek kanal = kanal etkisi olabilir)
+function ValidFlag({ v }) {
+  if (!v || v.status === "yok") return null;
+  return v.status === "teyitli" ? (
+    <span className="flag valid" title={`${v.of} kanaldan ${v.channels}'i bu konuda kendi normalinin 2 katını geçti: talep birden çok kitlede teyitli.`}>Teyitli talep ({v.channels})</span>
+  ) : (
+    <span className="flag single" title="Bu konuda 2×+ yapan tek kanal var: patlama konudan değil kanaldan kaynaklanıyor olabilir.">Tek kanal</span>
+  );
+}
+
+// Arama talebi: YouTube otomatik tamamlama (collector/arama.py)
+function SearchFlag({ s }) {
+  if (!s) return null;
+  if (s.status === "tr")
+    return <span className="flag srch-tr" title={"Türkçe aramada iz var:\n• " + s.tr.join("\n• ")}>Türkçe'de aranıyor</span>;
+  if (s.status === "yok") return <span className="flag srch-no" title="YouTube arama önerilerinde bu konu yok: arama talebi henüz oluşmamış olabilir.">Aramada iz yok</span>;
+  return null;
+}
+
 // "Bugün ne çekmeli?": Türkçe'de boşluk olan, dalganın başındaki konular öne çıkar.
 // Puan = Türkçe ağırlığı × aşama ağırlığı × (1 + ln(1 + momentum)). Kural tabanlı, kolay ayarlanır.
 const PICK_TR = { yok: 1.0, az: 0.6, var: 0.15 };
 const PICK_TR_UNKNOWN = 0.5;
 const PICK_STAGE = { yukselen: 1.0, sinyal: 0.85, zirve: 0.4 };
 const PICK_COUNT = 3;
+// Arama talebi (collector/arama.py) ve teyit (collector/icgoru.py): Türkçe aranıyorsa ve birden çok kanalda tuttuysa öne
+const PICK_SEARCH = { tr: 1.25, genel: 1.0, yok: 0.85 };
+const PICK_VALID = { teyitli: 1.15, tek: 0.85, yok: 0.9 };
 
 const isCreator = (v) => v.category !== "resmi" && v.category !== "anaakim";
 const bestVideo = (t) =>
@@ -120,7 +142,9 @@ export function pickTopics(items, tracked = {}) {
     .filter((t) => PICK_STAGE[t.stage] && !t.mainstream && bestVideo(t) && tracked[t.id]?.status !== "cektim")
     .map((t) => {
       const trw = t.tr ? PICK_TR[t.tr.status] ?? PICK_TR_UNKNOWN : PICK_TR_UNKNOWN;
-      return { t, score: trw * PICK_STAGE[t.stage] * (1 + Math.log1p(Math.max(0, t.momentum_72h ?? 0))) };
+      const sw = PICK_SEARCH[t.search?.status] ?? 1;
+      const vw = PICK_VALID[t.validated?.status] ?? 1;
+      return { t, score: trw * sw * vw * PICK_STAGE[t.stage] * (1 + Math.log1p(Math.max(0, t.momentum_72h ?? 0))) };
     })
     .sort((a, b) => b.score - a.score)
     .slice(0, PICK_COUNT)
@@ -160,7 +184,7 @@ function Picks({ items, onOpen, tracked }) {
     <section className="picks" aria-label="Bugün ne çekmeli?">
       <header>
         <h2>Bugün ne çekmeli?</h2>
-        <small title="Puan = Türkçe durumu (yok > az > bilinmiyor > var) × aşama (Yükselen > Sinyal > Zirve) × momentum. Ana akıma düşmüş ve “Çektim” işaretli konular hariç.">
+        <small title="Puan = Türkçe video durumu (yok > az > bilinmiyor > var) × Türkçe arama izi (aranıyor > genel > yok) × teyit (birden çok kanalda tuttu > tek kanal) × aşama (Yükselen > Sinyal > Zirve) × momentum. Ana akıma düşmüş ve “Çektim” işaretli konular hariç.">
           Dışarıda yükselen, Türkçe'de boşluk olan konular · nasıl seçiliyor?
         </small>
       </header>
@@ -175,6 +199,8 @@ function Picks({ items, onOpen, tracked }) {
                   <h3>{t.name}</h3>
                   <span className={"stage-tag s-" + t.stage}>{stageName(t.stage)}</span>
                   <TrFlag tr={t.tr} />
+                  <SearchFlag s={t.search} />
+                  <ValidFlag v={t.validated} />
                   <TrackFlag s={tracked[t.id]} />
                 </div>
                 <p className="pick-why">{pickReason(t)}</p>
@@ -226,12 +252,108 @@ function TopicCard({ t, onOpen, track }) {
       <div className="topic-foot">
         <TrackFlag s={track} />
         <TrFlag tr={t.tr} />
+        <SearchFlag s={t.search} />
+        <ValidFlag v={t.validated} />
         {t.is_new && <span className="flag new">Yeni</span>}
         {t.official_launch && <span className="flag off">Resmi lansman</span>}
         {t.mainstream && <span className="flag main">Ana akımda</span>}
         <span className="first">İlk görülme {ago(t.first_seen)}</span>
       </div>
     </button>
+  );
+}
+
+// Çekim brifi: bu konuda video çekeceksen bilmen gerekenler, tek yerde. Kural tabanlı, yapay zeka yok.
+const BRIEF_REFS = 3;
+const BRIEF_QS = 6;
+
+function briefText(t, refs) {
+  const L = [`# Çekim brifi: ${t.name}`, "", `Neden şimdi: ${pickReason(t)}`];
+  if (t.validated) L.push(`Teyit: ${t.validated.status === "teyitli" ? `${t.validated.channels} kanalda 2×+ (talep teyitli)` : t.validated.status === "tek" ? "tek kanalda 2×+ (kanal etkisi olabilir)" : "henüz 2×+ yapan kanal yok"}`);
+  if (t.angles?.length) L.push("", "Bu konuda çalışan açılar:", ...t.angles.slice(0, 3).map((a) => `- ${a.label}: ${a.n} video, medyan ${times(a.median)}, en iyi ${times(a.best)}`));
+  if (refs.length) L.push("", "Referans videolar (başlığı kopyalama, açıyı incele):", ...refs.map((v) => `- ${times(v.outlier)} · ${v.title} (${v.channel}) ${v.url}`));
+  if (t.questions?.length) L.push("", "İzleyicinin sorduğu, cevap bekleyen sorular:", ...t.questions.slice(0, BRIEF_QS).map((q) => `- ${q.text}${q.likes ? ` (${q.likes} beğeni)` : ""}`));
+  if (t.search?.tr?.length) L.push("", "Türkçe aramalar:", ...t.search.tr.map((s) => `- ${s}`));
+  if (t.search?.en?.length) L.push("", "İngilizce aramalar:", ...t.search.en.map((s) => `- ${s}`));
+  if (t.tr) L.push("", `Türkçe'de durum: ${TR_LABEL[t.tr.status]} (${t.tr.count} video, son 30 gün)`);
+  return L.join("\n");
+}
+
+function Brief({ t, creatorVids }) {
+  const [copied, setCopied] = useState(false);
+  const refs = [...creatorVids].sort((a, b) => b.outlier - a.outlier).slice(0, BRIEF_REFS);
+  const hasAny = t.angles?.length || t.questions?.length || t.search || refs.length;
+  if (!hasAny) return null;
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(briefText(t, refs));
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1800);
+    } catch {
+      setCopied(false);
+    }
+  };
+  const topAngle = t.angles?.[0];
+  return (
+    <section className="brief" aria-label="Çekim brifi">
+      <header>
+        <h4>Çekim brifi</h4>
+        <ValidFlag v={t.validated} />
+        <SearchFlag s={t.search} />
+        <button className="chip" onClick={copy} title="Brifi Markdown olarak panoya kopyala">{copied ? "✓ Kopyalandı" : "Brifi kopyala"}</button>
+      </header>
+      <p className="brief-why">{pickReason(t)}</p>
+      <div className="brief-grid">
+        {t.angles?.length > 0 && (
+          <div>
+            <h5>Çalışan açı</h5>
+            <p>
+              <b>{topAngle.label}</b> · {topAngle.n} video, medyan <span className={"pill " + heat(topAngle.median)}>{times(topAngle.median)}</span>
+              {topAngle.n === 1 && <small className="brief-warn" title="Tek videoya dayanıyor: açıdan çok o videonun kendisi (kanal, kapak) etkili olabilir."> · tek örnek</small>}
+            </p>
+            {t.angles.length > 1 && (
+              <p className="brief-sub">Diğer: {t.angles.slice(1, 4).map((a) => `${a.label} (${times(a.median)})`).join(" · ")}</p>
+            )}
+          </div>
+        )}
+        {refs.length > 0 && (
+          <div>
+            <h5>Referans videolar</h5>
+            <ul className="brief-refs">
+              {refs.map((v) => (
+                <li key={v.video_id}>
+                  <a href={v.url} target="_blank" rel="noreferrer">
+                    <span className={"pill " + heat(v.outlier)}>{times(v.outlier)}</span> {v.title}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+      </div>
+      {t.questions?.length > 0 && (
+        <>
+          <h5>İzleyicinin sorduğu sorular <small>cevabı olan video = fırsat</small></h5>
+          <ul className="brief-qs">
+            {t.questions.slice(0, BRIEF_QS).map((q, i) => (
+              <li key={i}>
+                <a href={q.url} target="_blank" rel="noreferrer" title={`Video: ${q.video}`}>“{q.text}”</a>
+                {q.likes > 0 && <small> · {q.likes} beğeni</small>}
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+      {t.search && (t.search.tr.length > 0 || t.search.en.length > 0) && (
+        <>
+          <h5>İnsanlar ne arıyor? <small>YouTube arama önerileri · {ago(t.search.checked_at)}</small></h5>
+          <div className="brief-search">
+            {t.search.tr.map((s) => <span key={"tr" + s} className="kw tr">{s}</span>)}
+            {t.search.en.map((s) => <span key={"en" + s} className="kw">{s}</span>)}
+          </div>
+        </>
+      )}
+    </section>
   );
 }
 
@@ -279,6 +401,7 @@ function TopicDetail({ t, onClose, track, setTrack }) {
           </button>
           {track && <small className="tl-meta">İşaretlendi {ago(track.at)} · yalnız bu tarayıcıda saklanır</small>}
         </div>
+        <Brief t={t} creatorVids={creatorVids} />
         {t.tr && (
           <>
             <h4>Türkçe'de durum <TrFlag tr={t.tr} /></h4>

@@ -81,6 +81,19 @@ class YouTube:
         )
         return data.get("items", [])
 
+    def comment_threads(self, video_id: str, limit: int = 100) -> list[dict]:
+        """commentThreads.list: 1 kota birimi. En alakalı üst düzey yorumlar: [{text, likes}].
+        Yorumları kapalı videoda YouTubeError (mesajında 'disabled') yükselir."""
+        data = self._get(
+            "commentThreads",
+            {"part": "snippet", "videoId": video_id, "order": "relevance", "maxResults": min(limit, 100), "textFormat": "plainText"},
+        )
+        out = []
+        for it in data.get("items", []):
+            sn = (it.get("snippet") or {}).get("topLevelComment", {}).get("snippet", {})
+            out.append({"text": sn.get("textDisplay") or sn.get("textOriginal") or "", "likes": int(sn.get("likeCount") or 0)})
+        return out
+
     def rss_video_ids(self, channel_id: str) -> list[str]:
         """Kanalın son 15 videosu. Kota harcamaz. Herhangi bir hatada boş liste döner."""
         try:

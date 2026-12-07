@@ -37,6 +37,11 @@ step() { "$@" > "$TMP" 2>&1; local rc=$?; head -14 "$TMP"; return $rc; }
   step "$PY" -m collector collect && step "$PY" -m collector analyze && step "$PY" -m collector topics
   # Türkçe boşluk kontrolü: hata verse de tarama başarılı sayılır (kota/ağ sorunu radarı durdurmasın)
   [ $? -eq 0 ] && { step "$PY" -m collector turkce || echo "  ! Türkçe kontrol başarısız"
+                    # İçgörü katmanı: biri hata verse de diğerleri ve tarama sürer
+                    step "$PY" -m collector yorumlar || echo "  ! Yorum soruları başarısız"
+                    step "$PY" -m collector arama || echo "  ! Arama önerileri başarısız"
+                    step "$PY" -m collector kapak || echo "  ! Kapak ölçümü başarısız"
+                    step "$PY" -m collector icgoru || echo "  ! İçgörü başarısız"
                     step "$PY" -m collector notify || echo "  ! Bildirim başarısız"; true; }
 } >> data/logs/hourly.log 2>&1
 rc=$?

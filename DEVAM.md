@@ -52,6 +52,20 @@
 
 ## Son durum
 
+### 2026-12-07 (22) — İçgörü katmanı: "Neden patladı?" ve çekim brifi
+- **Veri bulgusu** (483 uzun video, 45 patlama ≥3×): başka 3×+ videosu olan kanalda %13 (diğerleri %6), küçük kanalda %17, radar konusundaki videoda %13, 30+ dk videoda %5. Patlayanların etkileşimi **düşük** (0,82 / 0,96): soğuk kitleye ulaşıyorlar. Gün ve saat gürültü.
+- **Yeni toplayıcı adımları** (`hourly.sh`'ta `turkce`'den sonra, hata taramayı durdurmaz):
+  - `yorumlar` (`collector/yorumlar.py`): patlayan ve aktif konudaki videolarda `commentThreads.list` (**1 birim/video**), en çok beğenilen 100 yorumdan izleyici soruları. Video başına 72 saatte bir, tur başına en fazla 20, kota 8.500'ü geçtiyse durur.
+  - `arama` (`collector/arama.py`): YouTube otomatik tamamlama (TR ve EN), kotasız. **Resmi olmayan uç nokta** (`suggestqueries.google.com`): kapanırsa yalnız "Aramada iz yok" görünür. Konu başına 24 saatte bir. Durum: tr / genel / yok.
+  - `kapak` (`collector/kapak.py`, **Pillow gerekir**): kapak parlaklık, kontrast, doygunluk, detay, 3 baskın renk. Görsel saklanmaz. İlk turda 581 kapak.
+  - `icgoru` (`collector/icgoru.py`): hepsini birleştirir → `outliers.json` › `insights`, `topics.json`'da `validated`, `angles`, `questions`, `search`.
+- **Açı** (`collector/angles.py`): başlıktan kural tabanlı 13 açı (otorite, karşılaştırma, ücretsiz, kurdum, para, deney, lansman, rehber, liste, uyarı, yaratıcı, şok, görüş). ~%42 "diğer". Otorite = konuşmacı adı + kurum/rol.
+- **Ön yüz:**
+  - Kartta **"Neden?"** satırı (≥2×): dalga, erken, açı, otorite, kanal, kitle, eğri, kapak. Düşük etkileşim artık "Kitlesinin dışına çıktı" (olumlu).
+  - Akışta **"Ne çalışıyor?"** (`web/src/insights.jsx`): Açılar / Başlık kalıpları / Kapaklar sekmeleri. Açı satırına tıklayınca akış süzülür.
+  - Radar: **"Teyitli talep (n)"** (≥2 kanal 2×+) ve **"Türkçe'de aranıyor"** bayrakları; öneri puanına çarpan olarak girer. Konu detayında **Çekim brifi** (çalışan açı, referans videolar, izleyici soruları, TR/EN anahtar kelimeler, "Brifi kopyala").
+- **Açık kalan:** Hız eğrisi (sıçrama / hızlanıyor / sönüyor / istikrarlı) en az 6 snapshot ve 12 saat ister. Windows'taki veritabanında yok; **Mac'in saatlik verisiyle** görünür. Mac'te `git pull` sonrası `.venv/bin/pip install -r requirements.txt` (Pillow). Örneklemler küçük: kapak ve açı farklarını kesin kural sayma.
+
 ### 2026-12-07 (21) — Arayüz: ilk 5 UI/UX önerisi
 - **Akış filtreleri:** üstte tek satır (süre, eşik, sıralama, arama, **"Filtreler (n)"**). Biçim, kanal boyu, kategori ve sponsorlu ayarı panelde. Konu çipleri ilk 8 + "daha fazla". Filtre alanı 230 → 98 px; telefonda ilk kart 1054 → 676 px.
 - **Kart:** görselin üstünde yalnız outlier, Shorts ve yaş. Sponsorlu / etkileşim / kanal yükselişte / düşük güven başlığın altında simgeli tek satır (`CardNotes`).

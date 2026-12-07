@@ -79,6 +79,33 @@ CREATE TABLE IF NOT EXISTS notified (
     notified_at TEXT,
     PRIMARY KEY (topic_id, stage)
 );
+-- İzleyici soruları (collector/yorumlar.py): patlayan videoların yorumlarındaki sorular
+CREATE TABLE IF NOT EXISTS comment_qs (
+    video_id TEXT PRIMARY KEY,
+    fetched_at TEXT,
+    status TEXT,           -- ok / kapali (yorumlar kapalı) / hata
+    total INTEGER,         -- okunan yorum sayısı
+    questions TEXT         -- JSON: [{text, likes}]
+);
+-- Arama önerileri (collector/arama.py): YouTube otomatik tamamlama, konu başına günde bir
+CREATE TABLE IF NOT EXISTS search_suggest (
+    topic_id TEXT PRIMARY KEY,
+    checked_at TEXT,
+    query TEXT,
+    status TEXT,           -- tr (Türkçe aramada iz var) / genel / yok
+    tr TEXT,               -- JSON: Türkçe öneriler
+    en TEXT                -- JSON: İngilizce öneriler
+);
+-- Kapak ölçümleri (collector/kapak.py): yerel görüntü ölçümü, yapay zeka yok
+CREATE TABLE IF NOT EXISTS thumbs (
+    video_id TEXT PRIMARY KEY,
+    measured_at TEXT,
+    brightness REAL,       -- 0-1 ortalama parlaklık
+    contrast REAL,         -- 0-1 parlaklık standart sapması
+    saturation REAL,       -- 0-1 ortalama doygunluk
+    detail REAL,           -- 0-1 kenar yoğunluğu (yazı/öğe kalabalığı)
+    colors TEXT            -- JSON: baskın 3 renk (#rrggbb)
+);
 CREATE TABLE IF NOT EXISTS runs (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     kind TEXT,
@@ -232,6 +259,35 @@ class Storage:
             (topic_id, checked_at, query, status, count, json.dumps(videos, ensure_ascii=False)),
         )
         self.db.commit()
+
+    # --- izleyici soruları, arama önerileri, kapak ölçümleri (içgörü katmanı) ---
+    def comment_qs(self) -> dict:
+        return {r["video_id"]: dict(r) for r in self.db.execute("SELECT * FROM comment_qs")}
+
+    def save_comment_qs(self, video_id: str, at: str, status: str, total: int, questions: list):
+        self.db.execute("INSERT OR REPLACE INTO comment_qs (video_id, fetched_at, status, total, questions) VALUES (?,?,?,?,?)",
+                        (video_id, at, status, total, json.dumps(questions, ensure_ascii=False)))
+        self.db.commit()
+
+    def search_suggest(self) -> dict:
+        return {r["topic_id"]: dict(r) for r in self.db.execute("SELECT * FROM search_suggest")}
+
+    def save_search_suggest(self, topic_id: str, at: str, query: str, status: str, tr: list, en: list):
+        self.db.execute("INSERT OR REPLACE INTO search_suggest (topic_id, checked_at, query, status, tr, en) VALUES (?,?,?,?,?,?)",
+                        (topic_id, at, query, status, json.dumps(tr, ensure_ascii=False), json.dumps(en, ensure_ascii=False)))
+        self.db.commit()
+
+    def thumbs(self) -> dict:
+        return {r["video_id"]: dict(r) for r in self.db.execute("SELECT * FROM thumbs")}
+
+    def save_thumb(self, video_id: str, at: str, m: dict):
+        self.db.execute("INSERT OR REPLACE INTO thumbs (video_id, measured_at, brightness, contrast, saturation, detail, colors) VALUES (?,?,?,?,?,?,?)",
+                        (video_id, at, m["brightness"], m["contrast"], m["saturation"], m["detail"], json.dumps(m["colors"])))
+        self.db.commit()
+
+    def video_meta(self) -> dict:
+        """video_id -> süre, açıklama, yayın zamanı (içgörü katmanı için)."""
+        return {r["id"]: dict(r) for r in self.db.execute("SELECT id, duration_s, description, published_at FROM videos")}
 
     # --- bildirim ---
     def notified_keys(self) -> set:
