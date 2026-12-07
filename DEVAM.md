@@ -52,6 +52,14 @@
 
 ## Son durum
 
+### 2026-12-07 (14) — Tahmin günlüğü (doğruluk ölçümü)
+- Zayıf nokta incelemesinde en büyük eksik: radarın doğru olup olmadığını ölçen bir şey yoktu. Kuruldu:
+  - `predictions` tablosu (`storage.py`): `topics` her çalıştığında o günün konuları, aşamaları ve öbekleri yazılır (gün başına konu başına son kayıt).
+  - `python -m collector evaluate` (`collector/evaluate.py`): 7 günü dolmuş tahminler için, konu motorundan bağımsız sonuç ölçer: sonraki 7 günde konuya giren **yeni** kanal sayısı (önceki 14 günde girmemiş), ≥2 ise "yayıldı"; sonraki videoların medyan outlier'ı. Her (konu, aşama) ilk görüldüğü günle bir kez sayılır. Sonuç `web/public/data/accuracy.json`.
+  - Okuma: Yükselen/Sinyal'in yayılma oranı, kontrol grubu İzleniyor'dan belirgin yüksek olmalı; Sönen düşük olmalı. Değilse aşama eşikleri ayırt etmiyor.
+- Kayıt 2026-12-07'de başladı; ilk anlamlı sonuç ~2026-12-14. **Değerlendirmeyi Mac'te yap** (saatlik çalışan, sürekli kayıt tutan makine). Birkaç hafta veriyle eşikleri (`topics.py` › `_stage`) buna göre ayarla.
+- Yapılmadı (öneri listesinde 5. madde): konu momentumunda "kanal yükselişte" / "düşük güven" videolarının ağırlığını düşürmek.
+
 ### 2026-12-07 (13) — Benzer araçlarla karşılaştırma ve 3 düzeltme
 - vidIQ, 1of10, ViewStats, Vamos, OutlierKit, OverseerOS yöntemleri okundu. Temel formül hepsinde aynı (video / kanal normali). Radar medyan, yaş düzeltmesi, sponsor/canlı ayrımı ve kanallar arası yayılımla önde.
 - Eklendi (`collector/analysis.py`, kart etiketleri `web/src/components.jsx`):

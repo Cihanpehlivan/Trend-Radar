@@ -231,14 +231,10 @@ def _stage(t: dict) -> str:
     return "zirve"
 
 
-def analyze_topics(verbose: bool = True):
-    db = Storage()
-    rows, _ = score_videos(db)
+def add_video_terms(rows: list[dict], now: datetime):
+    """Her videoya öbeklerini (r["terms"]) ve yaşını (r["h_ago"]) ekler. Konu motoru ve değerlendirme ortak kullanır."""
     merges, ignore, extra_stop = _load_topic_config()
     alias_to_name = {a: name for name, aliases in merges.items() for a in aliases}
-    now = datetime.now(timezone.utc)
-
-    # 1) her videonun öbekleri
     for r in rows:
         r["h_ago"] = _hours_ago(r["published_at"], now)
         terms = extract_terms(r["title"], r["description"], extra_stop)
@@ -246,6 +242,15 @@ def analyze_topics(verbose: bool = True):
             terms.discard(alias)
             terms.add("@" + alias_to_name[alias])
         r["terms"] = terms - ignore
+
+
+def analyze_topics(verbose: bool = True):
+    db = Storage()
+    rows, _ = score_videos(db)
+    now = datetime.now(timezone.utc)
+
+    # 1) her videonun öbekleri
+    add_video_terms(rows, now)
 
     creator = [r for r in rows if r["category"] not in config.NON_CREATOR_CATEGORIES and not r["sponsored"]]
     others = [r for r in rows if r["category"] in config.NON_CREATOR_CATEGORIES]
@@ -400,6 +405,7 @@ def analyze_topics(verbose: bool = True):
             "id": re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-"),
             "name": name,
             "aliases": aliases[:6],
+            "terms": list(c["terms"]),  # tahmin günlüğü videoları bu öbeklerle eşler
             "channels_72h": len({v["channel_id"] for v in r72}),
             "channels_14d": len({v["channel_id"] for v in w14}),
             "videos_72h": len(r72),
@@ -443,6 +449,7 @@ def analyze_topics(verbose: bool = True):
 
     out = {"generated_at": now_iso(), "method": "v1-burst", "items": topics}
     config.write_json(config.WEB_DATA_DIR / "topics.json", out)
+    db.record_predictions(topics, out["generated_at"])  # tahmin günlüğü (collector/evaluate.py)
 
     if verbose:
         counts = Counter(t["stage"] for t in topics)

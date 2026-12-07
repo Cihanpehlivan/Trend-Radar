@@ -47,6 +47,22 @@ CREATE TABLE IF NOT EXISTS snapshots (
     comments INTEGER,
     PRIMARY KEY (video_id, taken_at)
 );
+-- Tahmin günlüğü: her gün, konu motorunun o günkü son çıktısı (aşama + ölçüler).
+-- 7 gün sonra "tuttu mu" diye collector/evaluate.py ile kontrol edilir.
+CREATE TABLE IF NOT EXISTS predictions (
+    day TEXT,              -- UTC tarih (YYYY-AA-GG)
+    topic_id TEXT,
+    recorded_at TEXT,      -- o günkü son kayıt anı: değerlendirme penceresi buradan başlar
+    name TEXT,
+    stage TEXT,
+    terms TEXT,            -- JSON: konunun öbekleri (videoları eşlemek için)
+    channels_72h INTEGER,
+    channels_14d INTEGER,
+    momentum_72h REAL,
+    median_outlier_72h REAL,
+    is_new INTEGER,
+    PRIMARY KEY (day, topic_id)
+);
 CREATE TABLE IF NOT EXISTS runs (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     kind TEXT,
@@ -173,6 +189,22 @@ class Storage:
                 int(stats["commentCount"]) if "commentCount" in stats else None,
             ),
         )
+
+    # --- tahmin günlüğü ---
+    def record_predictions(self, topics: list[dict], recorded_at: str):
+        """Konu motorunun çıktısını günlüğe yazar. Aynı gün içindeki sonraki kayıt öncekinin yerine geçer."""
+        day = recorded_at[:10]
+        for t in topics:
+            self.db.execute(
+                """INSERT OR REPLACE INTO predictions (day, topic_id, recorded_at, name, stage, terms, channels_72h,
+                   channels_14d, momentum_72h, median_outlier_72h, is_new) VALUES (?,?,?,?,?,?,?,?,?,?,?)""",
+                (day, t["id"], recorded_at, t["name"], t["stage"], json.dumps(t["terms"], ensure_ascii=False),
+                 t["channels_72h"], t["channels_14d"], t["momentum_72h"], t["median_outlier_72h"], int(t["is_new"])),
+            )
+        self.db.commit()
+
+    def predictions(self) -> list[sqlite3.Row]:
+        return self.db.execute("SELECT * FROM predictions ORDER BY day, stage, topic_id").fetchall()
 
     # --- çalıştırma kayıtları ---
     def log_run(self, kind: str, started_at: str, quota: int, note: str = ""):

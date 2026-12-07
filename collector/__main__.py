@@ -4,12 +4,14 @@
     .venv/bin/python -m collector collect    # saatlik: yeni videolar + snapshot
     .venv/bin/python -m collector analyze    # outlier analizi -> web/public/data/*.json
     .venv/bin/python -m collector topics     # konu motoru -> web/public/data/topics.json
+    .venv/bin/python -m collector evaluate   # tahmin günlüğü: 7 gün önceki aşamalar tuttu mu
     .venv/bin/python -m collector status     # veritabanı ve kota durumu
 """
 import argparse
 
 from .analysis import analyze
 from .collect import backfill, collect
+from .evaluate import evaluate
 from .storage import Storage
 from .topics import analyze_topics
 
@@ -27,9 +29,9 @@ def status():
 
 def main():
     p = argparse.ArgumentParser(prog="collector", description="Trend Radarı veri toplayıcı")
-    p.add_argument("komut", choices=["backfill", "collect", "analyze", "topics", "status"])
+    p.add_argument("komut", choices=["backfill", "collect", "analyze", "topics", "evaluate", "status"])
     args = p.parse_args()
-    {"backfill": backfill, "collect": collect, "analyze": analyze, "topics": analyze_topics, "status": status}[args.komut]()
+    {"backfill": backfill, "collect": collect, "analyze": analyze, "topics": analyze_topics, "evaluate": evaluate, "status": status}[args.komut]()
 
 
 if __name__ == "__main__":
