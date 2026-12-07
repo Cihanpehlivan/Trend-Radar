@@ -211,6 +211,14 @@ td a:hover { color: var(--accent); }
 .flag.new { background: color-mix(in srgb, var(--s-sinyal) 20%, transparent); color: var(--s-sinyal); }
 .flag.off { background: #1e3a8a; color: #bfdbfe; }
 .flag.main { background: #4c1d95; color: #ddd6fe; }
+.flag.tr-yok { background: #166534; color: #dcfce7; }
+.flag.tr-az { background: #854d0e; color: #fef9c3; }
+.flag.tr-var { background: #3f3f46; color: #e4e4e7; }
+.tr-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.tr-list a { display: grid; gap: 2px; padding: 8px 6px; border-radius: 8px; color: inherit; text-decoration: none; }
+.tr-list a:hover { background: var(--panel-2); }
+.tr-empty { font-size: 13px; color: var(--muted); margin: 0; }
+.drawer h4 .flag { margin-left: 6px; text-transform: none; letter-spacing: 0; }
 
 .watch { margin-top: 20px; }
 button.link { background: none; border: 0; color: var(--muted); cursor: pointer; padding: 4px 0; font-size: 13px; }

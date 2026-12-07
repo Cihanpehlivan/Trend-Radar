@@ -30,13 +30,13 @@ class YouTube:
         # Anahtar URL'de değil başlıkta gider: hata mesajlarına ve loglara sızmaz.
         self._api_headers = {"X-Goog-Api-Key": api_key}
 
-    def _get(self, endpoint: str, params: dict) -> dict:
+    def _get(self, endpoint: str, params: dict, cost: int = 1) -> dict:
         try:
             r = self.http.get(f"{API}/{endpoint}", params=params, headers=self._api_headers, timeout=30)
         except requests.RequestException as e:
             # İstisnanın kendisi istek ayrıntılarını taşıyabilir: yalnızca türünü yaz, zinciri kopar.
             raise YouTubeError(f"YouTube API bağlantı hatası ({endpoint}): {type(e).__name__}") from None
-        self.quota_used += 1  # channels/playlistItems/videos list: 1 birim
+        self.quota_used += cost  # channels/playlistItems/videos list: 1 birim, search.list: 100
         if not r.ok:
             try:
                 err = r.json().get("error", {})
@@ -70,6 +70,16 @@ class YouTube:
                 {"part": "snippet,contentDetails,statistics,liveStreamingDetails,paidProductPlacementDetails", "id": ",".join(part)},
             ).get("items", [])
         return out
+
+    def search_videos(self, q: str, published_after: str, language: str = "tr", region: str = "TR", limit: int = 15) -> list[dict]:
+        """search.list: 100 KOTA BİRİMİ. Yalnız Türkçe boşluk kontrolünde kullanılır (collector/turkce.py)."""
+        data = self._get(
+            "search",
+            {"part": "snippet", "q": q, "type": "video", "relevanceLanguage": language, "regionCode": region,
+             "publishedAfter": published_after, "maxResults": min(limit, 50), "order": "relevance"},
+            cost=100,
+        )
+        return data.get("items", [])
 
     def rss_video_ids(self, channel_id: str) -> list[str]:
         """Kanalın son 15 videosu. Kota harcamaz. Herhangi bir hatada boş liste döner."""

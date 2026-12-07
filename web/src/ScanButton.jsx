@@ -85,7 +85,7 @@ export default function ScanButton({ onDone }) {
     ? "YouTube'dan yeni videolar ve izlenmeler çekiliyor, ardından analiz ve konu motoru çalışıyor. Genelde 1 dakika sürer."
     : cooldown > 0
       ? `Kotayı korumak için iki tarama arası en az 5 dakika. ${last}`
-      : `Saatlik taramayı beklemeden şimdi tara (~30 kota birimi). ${last}`;
+      : `Saatlik taramayı beklemeden şimdi tara (~30 kota birimi; yeni konular için Türkçe arama +100/konu). ${last}`;
 
   return (
     <div className="scan">

@@ -52,6 +52,14 @@
 
 ## Son durum
 
+### 2026-12-07 (16) — Türkçe boşluk kontrolü
+- `collector/turkce.py` + `python -m collector turkce` (saatlik taramada `topics`'ten sonra; hata verse de tarama başarılı sayılır). Sinyal/Yükselen/Zirve konuları için Türkçe YouTube araması (`search.list`, relevanceLanguage=tr, regionCode=TR, son 30 gün). Sorgu: konu adı + 2 diğer adı, `|` (OR) ile; parantez içi atılır.
+- Video sayılması için: Türkçe (videonun dili tr ya da başlık/açıklamada ı ğ ş veya sık Türkçe kelimeler) **ve** konuyla ilgili (öbekler kesişiyor ya da konu adı geçiyor). Durum: 0 yok (fırsat), 1-2 az, 3+ var.
+- Kota koruması: konu başına 24 saatte bir, tur başına en fazla 5 arama, günlük kota 8.000'i geçtiyse arama yok. Önbellek `tr_checks` tablosu. Beklenen: günde ~700 birim.
+- Ön yüz: Radar kartında "Türkçe'de yok / az (n) / var (n)" etiketi; konu detayında bulunan Türkçe videolar.
+- İlk sonuç: Antigravity var (3), MiniMax M4 az (2), Qwen4-35B, Alibaba, Baidu SVG, şifre kırma: yok.
+- Açık: "Masterclass" gibi gürültü konular da arama harcıyor (`config/topics.yaml` › `yoksay` ile çıkar). Türkçe tespiti sezgisel; yanlış pozitif/negatif gözlemle.
+
 ### 2026-12-07 (15) — Outlier Akışı'na konu etiketleri
 - `config/etiketler.yaml`: 22 etiket (Claude, ChatGPT, Gemini, Antigravity, Grok, NVIDIA, Qwen, Ajanlar…), yalnız **başlıkta** tam kelime eşleşmesi (açıklamanın sponsor cümlesi etiketi bozmasın). `analysis.py` her videoya `tags` ekler.
 - Ön yüz: kartta etiketler; videonun girdiği radar konuları (İzleniyor hariç) ◉ ile ayrı renkte. Akışta "Konu" filtre satırı: en sık 24 etiket sayısıyla, çoklu seçim (herhangi biri).

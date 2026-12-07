@@ -15,6 +15,20 @@ function Accel({ x }) {
   return <span className="acc flat" title="Önceki haftaya göre ivme">→ {times(x)}</span>;
 }
 
+// Türkçe boşluk kontrolü (collector/turkce.py): yok = fırsat
+const TR_LABEL = { yok: "Türkçe'de yok", az: "Türkçe'de az", var: "Türkçe'de var" };
+function TrFlag({ tr }) {
+  if (!tr) return null;
+  const tip = tr.status === "yok"
+    ? `Son 30 günde bu konuda Türkçe video bulunamadı: fırsat. Kontrol: ${ago(tr.checked_at)}`
+    : `Son 30 günde ${tr.count} Türkçe video bulundu. Kontrol: ${ago(tr.checked_at)}`;
+  return (
+    <span className={"flag tr-" + tr.status} title={tip}>
+      {TR_LABEL[tr.status]}{tr.status !== "yok" ? ` (${tr.count})` : ""}
+    </span>
+  );
+}
+
 function TopicCard({ t, onOpen }) {
   const top = [...(t.videos ?? [])].filter((v) => v.category !== "resmi" && v.category !== "anaakim")
     .sort((a, b) => (b.outlier ?? 0) - (a.outlier ?? 0)).slice(0, 3);
@@ -43,6 +57,7 @@ function TopicCard({ t, onOpen }) {
         ))}
       </div>
       <div className="topic-foot">
+        <TrFlag tr={t.tr} />
         {t.is_new && <span className="flag new">Yeni</span>}
         {t.official_launch && <span className="flag off">Resmi lansman</span>}
         {t.mainstream && <span className="flag main">Ana akımda</span>}
@@ -82,6 +97,25 @@ function TopicDetail({ t, onClose }) {
           <div><b>{t.momentum_72h}</b><small>momentum</small></div>
           <div><b><Accel x={t.acceleration} /></b><small>ivme</small></div>
         </div>
+        {t.tr && (
+          <>
+            <h4>Türkçe'de durum <TrFlag tr={t.tr} /></h4>
+            {t.tr.videos?.length > 0 ? (
+              <ul className="tr-list">
+                {t.tr.videos.map((v) => (
+                  <li key={v.video_id}>
+                    <a href={v.url} target="_blank" rel="noreferrer">
+                      <span className="tl-title">{v.title}</span>
+                      <span className="tl-meta">{v.channel} · {num(v.views)} izlenme · {ago(v.published_at)}</span>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="tr-empty">Son 30 günde Türkçe video bulunamadı. Arama: <code>{t.tr.query}</code> · kontrol {ago(t.tr.checked_at)}</p>
+            )}
+          </>
+        )}
         <h4>Zaman çizelgesi: kim, ne zaman girdi?</h4>
         <ol className="timeline">
           {(t.videos ?? []).map((v) => (

@@ -63,6 +63,15 @@ CREATE TABLE IF NOT EXISTS predictions (
     is_new INTEGER,
     PRIMARY KEY (day, topic_id)
 );
+-- Türkçe boşluk kontrolü önbelleği (collector/turkce.py): konu başına en fazla günde bir arama
+CREATE TABLE IF NOT EXISTS tr_checks (
+    topic_id TEXT PRIMARY KEY,
+    checked_at TEXT,
+    query TEXT,
+    status TEXT,           -- yok / az / var
+    count INTEGER,
+    videos TEXT            -- JSON: bulunan Türkçe videolar
+);
 CREATE TABLE IF NOT EXISTS runs (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     kind TEXT,
@@ -205,6 +214,17 @@ class Storage:
 
     def predictions(self) -> list[sqlite3.Row]:
         return self.db.execute("SELECT * FROM predictions ORDER BY day, stage, topic_id").fetchall()
+
+    # --- Türkçe boşluk kontrolü ---
+    def tr_checks(self) -> dict:
+        return {r["topic_id"]: dict(r) for r in self.db.execute("SELECT * FROM tr_checks")}
+
+    def save_tr_check(self, topic_id: str, checked_at: str, query: str, status: str, count: int, videos: list):
+        self.db.execute(
+            "INSERT OR REPLACE INTO tr_checks (topic_id, checked_at, query, status, count, videos) VALUES (?,?,?,?,?,?)",
+            (topic_id, checked_at, query, status, count, json.dumps(videos, ensure_ascii=False)),
+        )
+        self.db.commit()
 
     # --- çalıştırma kayıtları ---
     def log_run(self, kind: str, started_at: str, quota: int, note: str = ""):
