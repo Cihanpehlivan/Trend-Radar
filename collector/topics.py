@@ -35,7 +35,11 @@ from .analysis import score_videos, tier
 from .storage import Storage, now_iso
 
 TOPICS_CONFIG = config.ROOT / "config" / "topics.yaml"
-WORDS_PATH = Path("/usr/share/dict/words")  # Firebase'e geçerken repoya kopyalanmalı
+# İngilizce sözlük: önce repodaki kopya (Windows/Firebase), yoksa macOS'taki.
+WORDS_PATH = next(
+    (p for p in (config.ROOT / "config" / "words.txt", Path("/usr/share/dict/words")) if p.exists()),
+    Path("/usr/share/dict/words"),
+)
 
 RECENT_H = 72
 PREV_H = 240           # önceki pencere: 72-240 saat arası (7 gün)
@@ -92,7 +96,7 @@ opensource open-source powered fine-tuning finetuning dashboard dashboards chrom
 def _load_words():
     if not WORDS_PATH.exists():
         return set(), set()
-    words = WORDS_PATH.read_text().split()
+    words = WORDS_PATH.read_text(encoding="utf-8").split()
     common = {w for w in words if w.islower()}
     # Sözlükte yalnızca büyük harfle geçenler: kişi/yer adları (Scott, Tesla). Tek başına konu olamaz.
     names = {w.lower() for w in words if w[:1].isupper()} - common
@@ -178,7 +182,7 @@ def extract_terms(title: str, description: str, extra_stop: set = frozenset()) -
 
 
 def _load_topic_config():
-    cfg = yaml.safe_load(TOPICS_CONFIG.read_text()) if TOPICS_CONFIG.exists() else {}
+    cfg = yaml.safe_load(TOPICS_CONFIG.read_text(encoding="utf-8")) if TOPICS_CONFIG.exists() else {}
     merges = {name: [a.lower() for a in aliases] for name, aliases in (cfg.get("birlestir") or {}).items()}
     ignore = {t.lower() for t in (cfg.get("yoksay") or [])}
     extra_stop = {t.lower() for t in (cfg.get("ek_dolgu_kelimeler") or [])}

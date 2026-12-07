@@ -24,12 +24,17 @@ echo "$TRIGGER" > "$LOCK/trigger"
 date -u '+%Y-%m-%dT%H:%M:%S+00:00' > "$LOCK/started_at"
 trap 'rm -rf "$LOCK"' EXIT
 
+# Python: Mac/Linux'ta .venv/bin, Windows'ta (Git Bash) .venv/Scripts
+export PYTHONUTF8=1   # Windows konsolunda Türkçe karakter
+PY=.venv/bin/python
+[ -x "$PY" ] || PY=.venv/Scripts/python.exe
+
 TMP=$(mktemp)
 step() { "$@" > "$TMP" 2>&1; local rc=$?; head -14 "$TMP"; return $rc; }
 
 {
   echo "=== $(date '+%Y-%m-%d %H:%M:%S') [$TRIGGER] ==="
-  step .venv/bin/python -m collector collect && step .venv/bin/python -m collector analyze && step .venv/bin/python -m collector topics
+  step "$PY" -m collector collect && step "$PY" -m collector analyze && step "$PY" -m collector topics
 } >> data/logs/hourly.log 2>&1
 rc=$?
 rm -f "$TMP"

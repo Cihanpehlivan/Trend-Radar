@@ -24,7 +24,7 @@ def load_env() -> dict:
     env = {}
     path = ROOT / ".env"
     if path.exists():
-        for line in path.read_text().splitlines():
+        for line in path.read_text(encoding="utf-8").splitlines():
             line = line.strip()
             if line and not line.startswith("#") and "=" in line:
                 k, v = line.split("=", 1)
@@ -40,7 +40,7 @@ def youtube_api_key() -> str:
 
 
 def load_channels() -> list[dict]:
-    data = yaml.safe_load(CHANNELS_PATH.read_text())
+    data = yaml.safe_load(CHANNELS_PATH.read_text(encoding="utf-8"))
     return data["kanallar"]
 
 
@@ -48,5 +48,5 @@ def write_json(path: Path, data) -> None:
     """Önce geçici dosyaya yazıp sonra yerine koyar: web ekranı yarım yazılmış dosya okumaz."""
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_suffix(path.suffix + ".tmp")
-    tmp.write_text(json.dumps(data, ensure_ascii=False, indent=1))
+    tmp.write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8")
     os.replace(tmp, path)

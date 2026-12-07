@@ -16,6 +16,9 @@ const LOCK = join(ROOT, "data", "scan.lock");
 const LAST = join(ROOT, "data", "last-scan.json");
 const SCRIPT = join(ROOT, "scripts", "hourly.sh");
 const COOLDOWN_S = 5 * 60;
+// Windows'ta Git Bash kullanılır ("bash" adı WSL'e gidebilir, o yüzden tam yol).
+const GIT_BASH = "C:/Program Files/Git/bin/bash.exe";
+const BASH = process.platform === "win32" ? (existsSync(GIT_BASH) ? GIT_BASH : "bash") : "/bin/bash";
 
 const read = (p) => {
   try {
@@ -75,7 +78,7 @@ export default function scanApi() {
         if (s.running) return send(res, 409, { ...s, error: "Zaten bir tarama sürüyor." });
         if (s.cooldown_s > 0) return send(res, 429, { ...s, error: `Son tarama çok yeni. ${s.cooldown_s} sn sonra tekrar dene.` });
 
-        const child = spawn("/bin/bash", [SCRIPT], {
+        const child = spawn(BASH, [SCRIPT], {
           cwd: ROOT,
           env: { ...process.env, SCAN_TRIGGER: "manual" },
           detached: true, // Terminal kapansa da tarama yarıda kalmasın

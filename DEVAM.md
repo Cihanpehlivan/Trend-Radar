@@ -52,6 +52,13 @@
 
 ## Son durum
 
+### 2026-12-07 (11) — Windows'ta çalıştırma
+- Repo Windows'a klonlandı (`C:/Users/cihan2/Documents/Trend-Radar`). `.venv` (Python 3.12), web paketleri, `.env` kuruldu. Backfill (94 kanal, 2350 video, 96 kota), analyze, topics, web ekranı ve "Şimdi tara" düğmesi Windows'ta denendi: çalışıyor.
+- Uyarlamalar (Mac'i bozmaz): `scripts/hourly.sh` Python'u `.venv/bin` veya `.venv/Scripts`'te arar, `PYTHONUTF8=1`. `web/scan-api.js` Windows'ta Git Bash'i tam yoluyla çalıştırır (`bash` adı WSL'e gidebilir). `collector/` dosya okuma/yazmaları `encoding="utf-8"` (Windows varsayılanı cp1254; `channels.yaml` okunamıyordu). `requirements.txt` + `tzdata` (Windows'ta saat dilimi verisi yok).
+- Sözlük repoya alındı: `config/words.txt` = FreeBSD `share/dict/web2` (public domain, macOS'takiyle aynı liste). `topics.py` önce bunu, yoksa `/usr/share/dict/words`'ü okur. Firebase geçişi için de hazır.
+- Windows'ta saatlik otomatik görev **yok** (launchd yalnız Mac). Veritabanı makineye özel: Windows ile Mac'in `data/radar.db`'si ayrı.
+- Windows'ta PowerShell betik çalıştırmayı engelliyor: `npm` yerine `npm.cmd` kullan (`npm.cmd --prefix web run dev`).
+
 ### 2026-12-07 (10) — "Şimdi tara" düğmesi
 - Üst çubuğa "Şimdi tara" düğmesi eklendi (`web/src/ScanButton.jsx` + yerel uç nokta `web/scan-api.js`). Saatlik görev kalıyor; düğme beklemeden taramak için. Kullanıcıya sabah 9 anahtarı yerine bu önerildi: günde tek tarama hız ölçümünü ve erken yakalamayı bozar.
 - `scripts/hourly.sh`: kilit (`data/scan.lock`, aynı anda iki tarama yok), sonuç `data/last-scan.json`, tetikleyici (hourly/manual) logda.
