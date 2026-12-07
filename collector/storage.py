@@ -65,7 +65,10 @@ def now_iso() -> str:
 class Storage:
     def __init__(self, path=DB_PATH):
         path.parent.mkdir(parents=True, exist_ok=True)
-        self.db = sqlite3.connect(path)
+        # Aynı anda iki süreç (saatlik tur + "Şimdi tara" ya da analiz) veritabanını kullanabilir:
+        # WAL modunda okuyanlar yazanı beklemez; yazan diğerini 60 sn'ye kadar bekler.
+        self.db = sqlite3.connect(path, timeout=60)
+        self.db.execute("PRAGMA journal_mode=WAL")
         self.db.row_factory = sqlite3.Row
         self.db.executescript(SCHEMA)
         self._migrate()

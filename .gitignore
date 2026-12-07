@@ -28,3 +28,7 @@ data/logs/
 
 # Claude Code kişisel ayarları
 .claude/settings.local.json
+
+# "Şimdi tara" kilidi ve son tarama sonucu
+data/scan.lock/
+data/last-scan.json*

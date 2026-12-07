@@ -10,8 +10,8 @@ from . import config
 from .storage import Storage, now_iso
 from .youtube import YouTube, YouTubeError, chunks, parse_duration
 
-# Bir turda en fazla kaç videonun Shorts olup olmadığı doğrulanır (kotasız, ~0.2 sn/video)
-SHORTS_CHECK_LIMIT = 300
+# Bir turda en fazla kaç videonun Shorts olup olmadığı doğrulanır (kotasız, ~0.8 sn/video; "Şimdi tara" uzamasın)
+SHORTS_CHECK_LIMIT = 100
 
 
 def _live_status(v: dict) -> str:
@@ -79,10 +79,8 @@ def classify_shorts(db: Storage, yt: YouTube, limit: int = SHORTS_CHECK_LIMIT) -
         if res is None:
             continue
         db.set_short(vid, res)
+        db.commit()  # hemen yaz: ağ isteği sürerken veritabanı kilitli kalmasın
         done += 1
-        if done % 50 == 0:
-            db.commit()
-    db.commit()
     return done
 
 

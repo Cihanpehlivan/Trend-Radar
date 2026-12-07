@@ -51,6 +51,21 @@ button, input, select { font: inherit; color: inherit; }
 .tabs small { font-size: 11px; margin-left: 4px; }
 .updated { margin-left: auto; color: var(--muted); font-size: 13px; }
 .updated b { color: var(--text); font-weight: 500; }
+.scan { display: flex; align-items: center; gap: 10px; }
+.scan-btn {
+  display: inline-flex; align-items: center; gap: 8px; padding: 7px 14px; border-radius: 9px; cursor: pointer;
+  border: 1px solid color-mix(in srgb, var(--accent) 55%, var(--line)); background: color-mix(in srgb, var(--accent) 14%, var(--panel));
+  color: var(--text); font: inherit; font-size: 13px; font-weight: 500; font-variant-numeric: tabular-nums; white-space: nowrap;
+}
+.scan-btn:hover:not(:disabled) { background: color-mix(in srgb, var(--accent) 24%, var(--panel)); }
+.scan-btn:disabled { cursor: default; opacity: 0.75; }
+.scan-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.scan-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
+.scan-btn.running .scan-dot { animation: scan-pulse 1s ease-in-out infinite; }
+@keyframes scan-pulse { 50% { opacity: 0.25; transform: scale(0.7); } }
+@media (prefers-reduced-motion: reduce) { .scan-btn.running .scan-dot { animation: none; } }
+.scan-msg { font-size: 12px; color: var(--accent); max-width: 260px; }
+.scan-msg.err { color: var(--h4); }
 
 /* Filtreler */
 .filters { display: grid; gap: 10px; padding: 16px 0 6px; }

@@ -1,6 +1,7 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Chips, ErrorBoundary, Segmented, VideoCard } from "./components.jsx";
 import Radar from "./Radar.jsx";
+import ScanButton from "./ScanButton.jsx";
 import { CATEGORY, TIER, ago, fold, heat, num, times } from "./format.js";
 
 const REFRESH_MS = 5 * 60 * 1000;
@@ -8,7 +9,7 @@ const CREATOR_CATS = ["haber", "araclar", "kodlama", "otomasyon", "gorsel_video"
 // Site bir alt klasörde yayınlanırsa da (Firebase vb.) doğru adresi bulsun
 const DATA_URL = (file) => `${import.meta.env.BASE_URL}data/${file}`;
 
-function useData(file) {
+function useData(file, reloadKey) {
   const [data, setData] = useState(null);
   const [error, setError] = useState(null);
   useEffect(() => {
@@ -28,7 +29,7 @@ function useData(file) {
     load();
     const t = setInterval(load, REFRESH_MS);
     return () => ((alive = false), clearInterval(t));
-  }, [file]);
+  }, [file, reloadKey]);
   return [data, error];
 }
 
@@ -40,9 +41,11 @@ const TABS = [
 
 export default function App() {
   const [tab, setTab] = useState("radar");
-  const [outliers, err1] = useData("outliers.json");
-  const [channels, err2] = useData("channels.json");
-  const [topics, err3] = useData("topics.json");
+  const [reloadKey, setReloadKey] = useState(0);
+  const reload = useCallback(() => setReloadKey((k) => k + 1), []);
+  const [outliers, err1] = useData("outliers.json", reloadKey);
+  const [channels, err2] = useData("channels.json", reloadKey);
+  const [topics, err3] = useData("topics.json", reloadKey);
   const errors = [err1, err2, err3].filter(Boolean);
 
   return (
@@ -62,6 +65,7 @@ export default function App() {
         <div className="updated">
           {outliers ? <>Son analiz <b>{ago(outliers.generated_at)}</b></> : "Yükleniyor…"}
         </div>
+        <ScanButton onDone={reload} />
       </header>
 
       {errors.length > 0 && (

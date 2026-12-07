@@ -64,11 +64,11 @@ python3 -m venv .venv && .venv/bin/pip install -r requirements.txt   # ilk kurul
 cd web && npm install && npx vite --port 5173   # http://localhost:5173
 ```
 
-Kullanıcı için proje kökünde **`Radarı Aç.command`** var: çift tıklayınca sunucuyu başlatır ve tarayıcıyı açar. Ön yüz `web/public/data/*.json` okur ve 5 dakikada bir yeniler. Kod: `web/src/App.jsx` (sekmeler, Outlier Akışı, Kanallar), `Radar.jsx` (aşama panosu, konu detayı/zaman çizelgesi), `components.jsx` (kart, mini grafik), `format.js` (Türkçe sayı/zaman, etiketler), `styles.css`.
+Kullanıcı için proje kökünde **`Radarı Aç.command`** var: çift tıklayınca sunucuyu başlatır ve tarayıcıyı açar. Üst çubuktaki **"Şimdi tara"** düğmesi `web/scan-api.js`'teki yerel uç noktayı (`/api/scan`, yalnızca `npx vite` ile çalışırken var) kullanır: `scripts/hourly.sh`'ı `SCAN_TRIGGER=manual` ile başlatır. Saatlik görevle aynı kilidi (`data/scan.lock`) paylaşır, sonucu `data/last-scan.json`'a yazar; başarılı taramadan sonra 5 dk bekleme var. Firebase'e geçişte bu uç nokta bulut fonksiyonu olmalı. Ön yüz `web/public/data/*.json` okur ve 5 dakikada bir yeniler. Kod: `web/src/App.jsx` (sekmeler, Outlier Akışı, Kanallar), `Radar.jsx` (aşama panosu, konu detayı/zaman çizelgesi), `components.jsx` (kart, mini grafik), `format.js` (Türkçe sayı/zaman, etiketler), `styles.css`.
 
 ### Saatlik otomatik çalışma (launchd)
 
-`scripts/hourly.sh` saatte bir `collect` + `analyze` + `topics` çalıştırır; log `data/logs/hourly.log`. Görev tanımı `scripts/com.trendradari.collector.plist`, kurulu kopyası `~/Library/LaunchAgents/` altında. Mac uykudaysa uyanınca bir kez çalışır.
+`scripts/hourly.sh` saatte bir `collect` + `analyze` + `topics` çalıştırır; log `data/logs/hourly.log`. Aynı anda iki tarama çalışmaz (kilit). SQLite WAL modunda ve 60 sn bekleme süreli: eşzamanlı süreçler "database is locked" vermez; uzun ağ işlemleri sırasında yazma işlemi açık tutulmamalı (her adımda commit). Görev tanımı `scripts/com.trendradari.collector.plist`, kurulu kopyası `~/Library/LaunchAgents/` altında. Mac uykudaysa uyanınca bir kez çalışır.
 
 ```bash
 launchctl print gui/$(id -u)/com.trendradari.collector | grep -E "state|runs|last exit"   # durum

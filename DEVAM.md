@@ -10,7 +10,7 @@
    - Büyüme eğrisi g(saat)'i snapshot'larla kalibre et (`collector/analysis.py`).
    - Konu motorunun yanlış birleştirmelerini/gürültüsünü `config/topics.yaml` ile temizle.
 2. **Faz 3: Öncü kanallar.** Geçmiş konular için her kanalın ne kadar erken girdiğini (resmi lansmana veya konunun ilk videosuna göre) ve isabetini ölç → öncülük skoru → Kanallar sekmesi + radarda ağırlık.
-3. Faz 4 fikirleri: Türkçe boşluk kontrolü, günlük özet bildirimi, X/LinkedIn içerik açısı.
+3. Faz 4 fikirleri: Türkçe boşluk kontrolü, günlük özet bildirimi (kullanıcı sabah 9'da bir şey istedi: "bugün yükselenler" özeti adayı), X/LinkedIn içerik açısı.
 
 ## Kullanıcıdan beklenenler
 
@@ -51,6 +51,12 @@
 - Momentum ve aşama eşikleri ilk veriler geldikten sonra kalibre edilecek.
 
 ## Son durum
+
+### 2026-12-07 (10) — "Şimdi tara" düğmesi
+- Üst çubuğa "Şimdi tara" düğmesi eklendi (`web/src/ScanButton.jsx` + yerel uç nokta `web/scan-api.js`). Saatlik görev kalıyor; düğme beklemeden taramak için. Kullanıcıya sabah 9 anahtarı yerine bu önerildi: günde tek tarama hız ölçümünü ve erken yakalamayı bozar.
+- `scripts/hourly.sh`: kilit (`data/scan.lock`, aynı anda iki tarama yok), sonuç `data/last-scan.json`, tetikleyici (hourly/manual) logda.
+- Testte "database is locked" çıktı (uzun Shorts kontrolü yazma kilidini tutuyordu). Çözüm: SQLite WAL + 60 sn bekleme, Shorts kontrolünde her videodan sonra commit, tur başına en fazla 100 kontrol. Eşzamanlı çalışmayla yeniden denendi: başarılı.
+- Güvenlik: POST yalnızca aynı sayfadan (özel başlık + Origin), girdi almaz; başarılı taramadan sonra 5 dk bekleme (kota koruması).
 
 ### 2026-12-07 (9) — Test bulgularının hepsi düzeltildi
 - **Konu motoru (v1):** etiketler sayılmıyor; yazılış normalleştirme (Qwen4 = Qwen 4); "vs/and" ortadaki öbekler yok; sözlükteki kişi adları (Scott) tek başına konu olamaz; sıradan kelime konuları sıkı kuralla aday ("encryption"); "live/fast" dolgu listesinden çıktı (Gemini 4 Live); momentum/medyan kanal başına bir kez, baseline'ı olmayan 0.5; taze dalga (ilk görülme ≤5 gün) "yükselen"; sinyal eşiği 1.5x; modern kelimeler GENERIC'e eklendi; kelime düzeyinde "her zaman var" filtresi. Sonuç: OpenRouter (etiketle şişmiş) düştü, MiniMax M4 yükselen, şifreleme haberi tek konu.
