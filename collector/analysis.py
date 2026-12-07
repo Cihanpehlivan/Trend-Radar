@@ -38,6 +38,14 @@ LOW_CONF_BASELINE = 5000   # kanalın tahmini nihai izlenme medyanı
 TREND_RECENT = 5
 TREND_MIN_AGE_H = 24
 TREND_RISING = 2.0
+# Etkileşim: (beğeni + yorum) / izlenme, kanalın (aynı format) medyan oranına göre.
+# Çok izlenip az etkileşim alan video tıklama tuzağı ya da dış trafikle şişmiş olabilir.
+ENG_MIN_VIEWS = 100
+ENG_MIN_SAMPLE = 5
+ENG_MIN_AGE_H = 24          # ilk saatlerde izleyenler abonelerdir, oran doğal olarak yüksek
+ENG_LOW = 0.5
+ENG_HIGH = 2.0
+ENG_FLAG_MIN_OUTLIER = 2.0  # etiket yalnız normalin üstündeki videolarda anlamlı
 FEED_MIN_AGE_H = 3
 FEED_MIN_VIEWS = 1000
 STALE_SNAPSHOT_H = 6     # son ölçümü bundan eski videolar akışa girmez
@@ -158,6 +166,22 @@ def score_videos(db: Storage):
         r["channel_trend"] = t
         r["channel_rising"] = t is not None and t >= TREND_RISING
 
+    # Etkileşim oranı ve kanal normaline göre katı
+    for r in rows:
+        r["eng_rate"] = ((r["likes"] or 0) + (r["comments"] or 0)) / r["views"]             if r["likes"] is not None and (r["views"] or 0) >= ENG_MIN_VIEWS else None
+    eng_base = {}
+    for key, vids in groups.items():
+        sample = [v["eng_rate"] for v in vids if v["eng_rate"] and v["age_h"] >= BASELINE_MIN_AGE_H and not v["sponsored"]]
+        if len(sample) >= ENG_MIN_SAMPLE:
+            eng_base[key] = median(sample)
+    for r in rows:
+        base = eng_base.get((r["channel_id"], _format(r)))
+        r["eng_ratio"] = round(r["eng_rate"] / base, 2) if base and r["eng_rate"] is not None else None
+        flag = None
+        if r["eng_ratio"] is not None and r["age_h"] >= ENG_MIN_AGE_H and (r["outlier"] or 0) >= ENG_FLAG_MIN_OUTLIER:
+            flag = "dusuk" if r["eng_ratio"] < ENG_LOW else "yuksek" if r["eng_ratio"] >= ENG_HIGH else None
+        r["eng_flag"] = flag
+
     baselines = {k: (b[0], b[1]) for k, b in baselines.items()}
     return rows, baselines
 
@@ -199,6 +223,9 @@ def analyze(top: int = 25):
             "low_confidence": v["low_confidence"],
             "channel_trend": v["channel_trend"],
             "channel_rising": v["channel_rising"],
+            "engagement_rate": round(v["eng_rate"], 4) if v["eng_rate"] is not None else None,
+            "engagement_ratio": v["eng_ratio"],
+            "engagement_flag": v["eng_flag"],
             "sponsored": bool(v["sponsored"]),
         })
     sponsored = sorted((f for f in feed if f["sponsored"]), key=lambda x: x["outlier"] or 0, reverse=True)

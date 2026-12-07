@@ -1,5 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { CATEGORY, TIER, ago, heat, num, times } from "./format.js";
+import { PatternTable } from "./components.jsx";
+import { TRACK_LABEL, useTracked } from "./track.js";
+
+function TrackFlag({ s }) {
+  return s ? <span className={"flag trk-" + s.status} title={`${TRACK_LABEL[s.status]} · ${ago(s.at)}`}>{TRACK_LABEL[s.status]}</span> : null;
+}
 
 const STAGES = [
   ["sinyal", "Sinyal", "Yeni konu, 1-2 kanal, ortalamanın üstünde. En erken fırsat."],
@@ -40,9 +46,10 @@ const isCreator = (v) => v.category !== "resmi" && v.category !== "anaakim";
 const bestVideo = (t) =>
   [...(t.videos ?? [])].filter((v) => isCreator(v) && v.outlier != null).sort((a, b) => b.outlier - a.outlier)[0];
 
-export function pickTopics(items) {
+// tracked: "Çektim" işaretli konular öneriden çıkar (zaten çekildi)
+export function pickTopics(items, tracked = {}) {
   return items
-    .filter((t) => PICK_STAGE[t.stage] && !t.mainstream && bestVideo(t))
+    .filter((t) => PICK_STAGE[t.stage] && !t.mainstream && bestVideo(t) && tracked[t.id]?.status !== "cektim")
     .map((t) => {
       const trw = t.tr ? PICK_TR[t.tr.status] ?? PICK_TR_UNKNOWN : PICK_TR_UNKNOWN;
       return { t, score: trw * PICK_STAGE[t.stage] * (1 + Math.log1p(Math.max(0, t.momentum_72h ?? 0))) };
@@ -56,14 +63,14 @@ function stageName(s) {
   return (STAGES.find((x) => x[0] === s) || [, "İzleniyor"])[1];
 }
 
-function Picks({ items, onOpen }) {
-  const picks = pickTopics(items);
+function Picks({ items, onOpen, tracked }) {
+  const picks = pickTopics(items, tracked);
   if (picks.length === 0) return null;
   return (
     <section className="picks" aria-label="Bugün ne çekmeli?">
       <header>
         <h2>Bugün ne çekmeli?</h2>
-        <small title="Puan = Türkçe durumu (yok > az > bilinmiyor > var) × aşama (Yükselen > Sinyal > Zirve) × momentum. Ana akıma düşmüş konular hariç.">
+        <small title="Puan = Türkçe durumu (yok > az > bilinmiyor > var) × aşama (Yükselen > Sinyal > Zirve) × momentum. Ana akıma düşmüş ve “Çektim” işaretli konular hariç.">
           Dışarıda yükselen, Türkçe'de boşluk olan konular · nasıl seçiliyor?
         </small>
       </header>
@@ -78,6 +85,7 @@ function Picks({ items, onOpen }) {
                   <h3>{t.name}</h3>
                   <span className={"stage-tag s-" + t.stage}>{stageName(t.stage)}</span>
                   <TrFlag tr={t.tr} />
+                  <TrackFlag s={tracked[t.id]} />
                 </div>
                 <p className="pick-why">
                   Son 3 günde <b>{t.channels_72h}</b> kanal
@@ -102,7 +110,7 @@ function Picks({ items, onOpen }) {
   );
 }
 
-function TopicCard({ t, onOpen }) {
+function TopicCard({ t, onOpen, track }) {
   const top = [...(t.videos ?? [])].filter((v) => v.category !== "resmi" && v.category !== "anaakim")
     .sort((a, b) => (b.outlier ?? 0) - (a.outlier ?? 0)).slice(0, 3);
   return (
@@ -130,6 +138,7 @@ function TopicCard({ t, onOpen }) {
         ))}
       </div>
       <div className="topic-foot">
+        <TrackFlag s={track} />
         <TrFlag tr={t.tr} />
         {t.is_new && <span className="flag new">Yeni</span>}
         {t.official_launch && <span className="flag off">Resmi lansman</span>}
@@ -140,7 +149,10 @@ function TopicCard({ t, onOpen }) {
   );
 }
 
-function TopicDetail({ t, onClose }) {
+function TopicDetail({ t, onClose, track, setTrack }) {
+  const creatorVids = (t.videos ?? []).filter((v) => isCreator(v) && v.outlier != null);
+  const gallery = [...creatorVids].filter((v) => v.thumbnail).sort((a, b) => b.outlier - a.outlier);
+  const toggle = (status) => setTrack(t, track?.status === status ? null : status);
   const closeRef = useRef(null);
   useEffect(() => {
     const k = (e) => e.key === "Escape" && onClose();
@@ -170,6 +182,17 @@ function TopicDetail({ t, onClose }) {
           <div><b>{t.momentum_72h}</b><small>momentum</small></div>
           <div><b><Accel x={t.acceleration} /></b><small>ivme</small></div>
         </div>
+        <div className="track-btns" role="group" aria-label="Konu takibi">
+          <button className={"chip" + (track?.status === "takipte" ? " on" : "")} aria-pressed={track?.status === "takipte"} onClick={() => toggle("takipte")}
+            title="Bu konuyu izlemeye al: panonun üstündeki listede görünür">
+            {track?.status === "takipte" ? "✓ Takipte" : "Takibe al"}
+          </button>
+          <button className={"chip cektim" + (track?.status === "cektim" ? " on" : "")} aria-pressed={track?.status === "cektim"} onClick={() => toggle("cektim")}
+            title="Bu konuda video çektin: “Bugün ne çekmeli?” önerilerinden çıkar">
+            {track?.status === "cektim" ? "✓ Çektim" : "Çektim"}
+          </button>
+          {track && <small className="tl-meta">İşaretlendi {ago(track.at)} · yalnız bu tarayıcıda saklanır</small>}
+        </div>
         {t.tr && (
           <>
             <h4>Türkçe'de durum <TrFlag tr={t.tr} /></h4>
@@ -189,6 +212,20 @@ function TopicDetail({ t, onClose }) {
             )}
           </>
         )}
+        {gallery.length > 0 && (
+          <>
+            <h4>Kapak galerisi: en çok aşan videolar önce</h4>
+            <div className="gallery">
+              {gallery.map((v) => (
+                <a key={v.video_id} href={v.url} target="_blank" rel="noreferrer" title={`${v.title} · ${v.channel}`}>
+                  <img src={v.thumbnail} alt={v.title} loading="lazy" />
+                  <i className={heat(v.outlier)}>{times(v.outlier)}</i>
+                </a>
+              ))}
+            </div>
+          </>
+        )}
+        {creatorVids.length >= 6 && <PatternTable videos={creatorVids} title="Bu konudaki başlık kalıpları" />}
         <h4>Zaman çizelgesi: kim, ne zaman girdi?</h4>
         <ol className="timeline">
           {(t.videos ?? []).map((v) => (
@@ -219,8 +256,11 @@ export default function Radar({ data }) {
   const [open, setOpen] = useState(null);
   const close = useCallback(() => setOpen(null), []);
   const [showWatch, setShowWatch] = useState(false);
+  const [tracked, setTrack] = useTracked();
   const by = (s) => data.items.filter((t) => t.stage === s);
   const watching = by("izleniyor");
+  const byId = new Map(data.items.map((t) => [t.id, t]));
+  const trackedList = Object.entries(tracked).sort((a, b) => (a[1].status === "cektim") - (b[1].status === "cektim") || b[1].at.localeCompare(a[1].at));
 
   return (
     <main>
@@ -230,7 +270,22 @@ export default function Radar({ data }) {
         ortalamasına göre performansı, kanal başına bir kez). Yanlış birleşen veya gereksiz
         konular <code>config/topics.yaml</code> ile düzeltilebilir.
       </p>
-      <Picks items={data.items} onOpen={setOpen} />
+      {trackedList.length > 0 && (
+        <section className="tracked" aria-label="Takip ettiğin konular">
+          <span className="row-label">Takibim</span>
+          {trackedList.map(([id, s]) => {
+            const t = byId.get(id);
+            return (
+              <button key={id} className={"chip" + (t ? "" : " gone")} onClick={() => t && setOpen(t)} disabled={!t}
+                title={t ? `${s.status === "cektim" ? "Çektim" : "Takipte"} · işaretlendiğinde: ${stageName(s.stage)} · şimdi: ${stageName(t.stage)}` : "Bu konu artık radar listesinde yok"}>
+                <TrackFlag s={s} /> {s.name}
+                <small>{t ? (t.stage !== s.stage ? `${stageName(s.stage)} → ${stageName(t.stage)}` : stageName(t.stage)) : "listede yok"}</small>
+              </button>
+            );
+          })}
+        </section>
+      )}
+      <Picks items={data.items} onOpen={setOpen} tracked={tracked} />
       <div className="board">
         {STAGES.map(([key, label, desc]) => (
           <section key={key} className={"col s-" + key}>
@@ -241,7 +296,7 @@ export default function Radar({ data }) {
             {by(key).length === 0 ? (
               <div className="col-empty">Şu an bu aşamada konu yok.</div>
             ) : (
-              by(key).map((t) => <TopicCard key={t.id} t={t} onOpen={setOpen} />)
+              by(key).map((t) => <TopicCard key={t.id} t={t} onOpen={setOpen} track={tracked[t.id]} />)
             )}
           </section>
         ))}
@@ -264,7 +319,7 @@ export default function Radar({ data }) {
         </section>
       )}
 
-      {open && <TopicDetail t={open} onClose={close} />}
+      {open && <TopicDetail t={open} onClose={close} track={tracked[open.id]} setTrack={setTrack} />}
     </main>
   );
 }

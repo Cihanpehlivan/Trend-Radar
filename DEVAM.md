@@ -52,6 +52,12 @@
 
 ## Son durum
 
+### 2026-12-07 (20) — Etkileşim sinyali, başlık kalıpları, kapak galerisi, konu takibi
+- **Etkileşim** (`analysis.py` › `score_videos`): (beğeni + yorum) / izlenme; kanal-format normali = olgun, sponsorsuz videoların medyanı (en az 5 örnek). Video ≥ 24 saat ve outlier ≥ 2× ise oran normalin < 0,5'i → `dusuk` ("Düşük etkileşim": izlenme dış trafikten/tıklama tuzağından gelmiş olabilir), ≥ 2 katı → `yuksek`. İlk turda 16 düşük, 2 yüksek. Akışta "Sırala: Etkileşim" seçeneği. Konu skoruna henüz girmiyor (önce veride doğrulansın).
+- **Başlık kalıpları** (`web/src/patterns.js`, `components.jsx` › `PatternTable`): 12 kural tabanlı kalıp (vs, I tested, just dropped, how to, in N minutes, sayılı liste, soru, abartı, free, uyarı, BÜYÜK HARF, I built). Akışta outlier eşiği HARİÇ aynı filtrelerle hesaplanır (yoksa yalnız kazananlar karşılaştırılır); konu detayında 6+ içerik üretici videosu varsa. "Diğerlerine göre" = kalıplı medyan / kalıpsız medyan. 30 günde: free 1,6×, vs 1,6×, abartı 1,5×; how-to 0,8×.
+- **Kapak galerisi:** konu detayında, en çok aşan videolar önce.
+- **Konu takibi** (`web/src/track.js`): detayda "Takibe al" / "Çektim"; panoda "Takibim" şeridi (işaretlendiği aşama → şimdiki aşama), kartta rozet. "Çektim" konular "Bugün ne çekmeli?"den çıkar. **localStorage'da**: yalnız o tarayıcıda, iki makine arasında taşınmaz.
+
 ### 2026-12-07 (19) — Konu hesabında etiketli videoların ağırlığı
 - `topics.py` › `topic_outlier`: konu momentumu ve medyan/en iyi outlier hesabında "kanal yükselişte" videonun skoru kanal eğilimine bölünür; "düşük güven"de 1× üstü yarıya iner. Ekranda ham skor kalır.
 - Etki: Google Antigravity Yükselen → **Zirve** (momentum 11 → 2,7, medyan 16,5× → 1,1×). Yükselişi büyük ölçüde tek kanaldan (Evan Burger, kanal eğilimi 13,9×, düşük güven) geliyordu; konu 212 gün önce resmi lansmanla başlamış, Türkçe'de 3 video var. Diğer konular değişmedi.

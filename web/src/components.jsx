@@ -1,5 +1,50 @@
 import { Component } from "react";
 import { CATEGORY, TIER, ageLabel, heat, num, times } from "./format.js";
+import { titlePatterns } from "./patterns.js";
+
+// Başlık kalıpları: verilen videolarda hangi başlık biçimi daha yüksek outlier getirmiş?
+// "Fark" = kalıplı videoların medyan outlier'ı / kalıpsızların medyanı. Az videoda yalnız ipucudur.
+export function PatternTable({ videos, open = false, minN = 2, title = "Başlık kalıpları" }) {
+  const rows = titlePatterns(videos, minN);
+  const n = videos.filter((v) => v.outlier != null).length;
+  if (rows.length === 0) return null;
+  const maxLog = Math.max(...rows.map((r) => Math.abs(Math.log(r.lift || 1))), 0.1);
+  return (
+    <details className="patterns" open={open}>
+      <summary>
+        <b>{title}</b> · {n} videoda hangi başlık biçimi kanal normalini daha çok aştı?
+      </summary>
+      <table className="pat-table">
+        <thead>
+          <tr>
+            <th>Kalıp</th>
+            <th className="n">Video</th>
+            <th className="n" title="Bu kalıptaki videoların medyan outlier'ı">Medyan</th>
+            <th title="Kalıplı videoların medyanı / kalıpsız videoların medyanı">Diğerlerine göre</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((r) => (
+            <tr key={r.key}>
+              <td>{r.label}</td>
+              <td className="n">{r.n} <small>(%{Math.round(r.share * 100)})</small></td>
+              <td className="n">{r.median != null && <span className={"pill " + heat(r.median)}>{times(r.median)}</span>}</td>
+              <td>
+                {r.lift != null && (
+                  <>
+                    <span className={"pat-bar" + (r.lift < 1 ? " neg" : "")} style={{ width: `${Math.round((Math.abs(Math.log(r.lift)) / maxLog) * 80) + 2}px` }} />
+                    {times(r.lift)}
+                  </>
+                )}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <p className="pat-note">Kural tabanlı eşleşme (İngilizce başlıklar). Video sayısı azsa fark şans eseri olabilir; 10+ videolu kalıplara daha çok güven.</p>
+    </details>
+  );
+}
 
 // Veri beklenmedik biçimdeyse bütün sayfa beyaza düşmesin: o bölümde hata mesajı göster.
 export class ErrorBoundary extends Component {
@@ -78,6 +123,16 @@ export function VideoCard({ v }) {
           {v.low_confidence && (
             <span className="badge low" title={`Kanal normali ${v.baseline_videos} videodan ve küçük bir izlenme seviyesinden hesaplandı: yüksek skor kırılgan olabilir.`}>
               Düşük güven
+            </span>
+          )}
+          {v.engagement_flag === "dusuk" && (
+            <span className="badge low" title={`Beğeni + yorum oranı bu kanalın normalinin ${times(v.engagement_ratio)} katı: izlenme dış trafikten (öneri, tıklama tuzağı, paylaşım) gelmiş olabilir. İzleyici ilgisi zayıf.`}>
+              Düşük etkileşim
+            </span>
+          )}
+          {v.engagement_flag === "yuksek" && (
+            <span className="badge eng" title={`Beğeni + yorum oranı bu kanalın normalinin ${times(v.engagement_ratio)} katı: izleyici konuya gerçekten ilgi gösteriyor.`}>
+              Yüksek etkileşim
             </span>
           )}
           <span className="badge dim">{ageLabel(v.age_hours)}</span>

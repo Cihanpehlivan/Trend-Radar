@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Chips, ErrorBoundary, Segmented, VideoCard } from "./components.jsx";
+import { Chips, ErrorBoundary, PatternTable, Segmented, VideoCard } from "./components.jsx";
 import Radar from "./Radar.jsx";
 import ScanButton from "./ScanButton.jsx";
 import { CATEGORY, TIER, ago, fold, heat, num, times } from "./format.js";
@@ -140,16 +140,17 @@ function Feed({ data, topics }) {
   }, [allItems, radarNames]);
   const hasVelocity = allItems.some((v) => v.views_per_hour != null);
 
-  const [items, sponsoredMatching] = useMemo(() => {
+  const [items, sponsoredMatching, patternBase] = useMemo(() => {
     const query = fold(q.trim());
-    const pass = (v) =>
+    // Başlık kalıpları için taban: outlier eşiği HARİÇ aynı filtreler (yoksa yalnız kazananlar karşılaştırılır)
+    const passBase = (v) =>
       (format === "all" || (format === "short") === !!v.is_short) &&
       (v.age_hours ?? Infinity) <= maxAge &&
-      (v.outlier ?? 0) >= minOutlier &&
       (tiers.size === 0 || tiers.has(v.channel_tier)) &&
       (cats.size === 0 || cats.has(v.category)) &&
       (tagSel.size === 0 || v.all_tags.some((t) => tagSel.has(t))) &&
       (!query || fold(`${v.title} ${v.channel}`).includes(query));
+    const pass = (v) => passBase(v) && (v.outlier ?? 0) >= minOutlier;
     const sponsoredHits = sponsoredItems.filter(pass);
     const list = [...allItems.filter(pass), ...(showSponsored ? sponsoredHits : [])];
     const key = {
@@ -157,8 +158,9 @@ function Feed({ data, topics }) {
       hiz: (v) => v.views_per_hour ?? -1,
       yeni: (v) => -(v.age_hours ?? Infinity),
       izlenme: (v) => v.views ?? -1,
+      etkilesim: (v) => v.engagement_ratio ?? -1,
     }[sort];
-    return [list.sort((a, b) => key(b) - key(a)), sponsoredHits.length];
+    return [list.sort((a, b) => key(b) - key(a)), sponsoredHits.length, allItems.filter(passBase)];
   }, [allItems, sponsoredItems, format, maxAge, minOutlier, tiers, cats, tagSel, sort, q, showSponsored]);
 
   return (
@@ -178,6 +180,7 @@ function Feed({ data, topics }) {
             </option>
             <option value="yeni">Sırala: En yeni</option>
             <option value="izlenme">Sırala: İzlenme</option>
+            <option value="etkilesim">Sırala: Etkileşim (kanal normaline göre)</option>
           </select>
           <input className="search" type="search" placeholder="Başlık veya kanal ara…" value={q} onChange={(e) => setQ(e.target.value)} />
         </div>
@@ -205,6 +208,8 @@ function Feed({ data, topics }) {
         <b>{items.length}</b> video, kendi kanal ortalamasının en az <b>{times(minOutlier)}</b> üstünde.
         {!hasVelocity && " İzlenme hızı, toplayıcı birkaç saat ölçüm aldıktan sonra görünecek."}
       </p>
+
+      <PatternTable videos={patternBase} minN={3} />
 
       {allItems.length === 0 ? (
         <div className="empty">Henüz veri yok. Toplayıcı ilk ölçümleri aldıktan sonra videolar burada görünecek.</div>
