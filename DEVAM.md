@@ -52,6 +52,11 @@
 
 ## Son durum
 
+### 2026-12-07 (17) — "Bugün ne çekmeli?" kartı
+- Radar sekmesinin üstünde 3 fırsat (`web/src/Radar.jsx` › `pickTopics`, yalnız ön yüz). Puan = Türkçe ağırlığı (yok 1, az 0.6, bilinmiyor 0.5, var 0.15) × aşama (Yükselen 1, Sinyal 0.85, Zirve 0.4) × (1 + ln(1 + momentum)); ana akımdakiler hariç. Kartta: aşama, Türkçe durumu, 3 günlük kanal sayısı, medyan, ivme, ilk görülme, en iyi örnek video. Tıklayınca konu detayı.
+- İlk sonuç: Alibaba, Baidu Unlimited SVG, Qwen4-35B (hepsi Türkçe'de yok). "Alibaba" gibi genel şirket adları zayıf konu (en iyi videosu konu dışı): konu motoru gürültüsü, `topics.yaml` › `yoksay` ya da birleştirme ile düzeltilebilir.
+- Sıradaki: yeni Sinyal/Yükselen çıkınca masaüstü bildirimi (fikir listesinde 3. madde), sabah özeti.
+
 ### 2026-12-07 (16) — Türkçe boşluk kontrolü
 - `collector/turkce.py` + `python -m collector turkce` (saatlik taramada `topics`'ten sonra; hata verse de tarama başarılı sayılır). Sinyal/Yükselen/Zirve konuları için Türkçe YouTube araması (`search.list`, relevanceLanguage=tr, regionCode=TR, son 30 gün). Sorgu: konu adı + 2 diğer adı, `|` (OR) ile; parantez içi atılır.
 - Video sayılması için: Türkçe (videonun dili tr ya da başlık/açıklamada ı ğ ş veya sık Türkçe kelimeler) **ve** konuyla ilgili (öbekler kesişiyor ya da konu adı geçiyor). Durum: 0 yok (fırsat), 1-2 az, 3+ var.

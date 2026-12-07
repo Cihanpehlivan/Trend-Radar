@@ -29,6 +29,79 @@ function TrFlag({ tr }) {
   );
 }
 
+// "Bugün ne çekmeli?": Türkçe'de boşluk olan, dalganın başındaki konular öne çıkar.
+// Puan = Türkçe ağırlığı × aşama ağırlığı × (1 + ln(1 + momentum)). Kural tabanlı, kolay ayarlanır.
+const PICK_TR = { yok: 1.0, az: 0.6, var: 0.15 };
+const PICK_TR_UNKNOWN = 0.5;
+const PICK_STAGE = { yukselen: 1.0, sinyal: 0.85, zirve: 0.4 };
+const PICK_COUNT = 3;
+
+const isCreator = (v) => v.category !== "resmi" && v.category !== "anaakim";
+const bestVideo = (t) =>
+  [...(t.videos ?? [])].filter((v) => isCreator(v) && v.outlier != null).sort((a, b) => b.outlier - a.outlier)[0];
+
+export function pickTopics(items) {
+  return items
+    .filter((t) => PICK_STAGE[t.stage] && !t.mainstream && bestVideo(t))
+    .map((t) => {
+      const trw = t.tr ? PICK_TR[t.tr.status] ?? PICK_TR_UNKNOWN : PICK_TR_UNKNOWN;
+      return { t, score: trw * PICK_STAGE[t.stage] * (1 + Math.log1p(Math.max(0, t.momentum_72h ?? 0))) };
+    })
+    .sort((a, b) => b.score - a.score)
+    .slice(0, PICK_COUNT)
+    .map((x) => x.t);
+}
+
+function stageName(s) {
+  return (STAGES.find((x) => x[0] === s) || [, "İzleniyor"])[1];
+}
+
+function Picks({ items, onOpen }) {
+  const picks = pickTopics(items);
+  if (picks.length === 0) return null;
+  return (
+    <section className="picks" aria-label="Bugün ne çekmeli?">
+      <header>
+        <h2>Bugün ne çekmeli?</h2>
+        <small title="Puan = Türkçe durumu (yok > az > bilinmiyor > var) × aşama (Yükselen > Sinyal > Zirve) × momentum. Ana akıma düşmüş konular hariç.">
+          Dışarıda yükselen, Türkçe'de boşluk olan konular · nasıl seçiliyor?
+        </small>
+      </header>
+      <div className="pick-list">
+        {picks.map((t, i) => {
+          const v = bestVideo(t);
+          return (
+            <button key={t.id} className={"pick s-" + t.stage} onClick={() => onOpen(t)}>
+              <span className="pick-rank">{i + 1}</span>
+              <div className="pick-body">
+                <div className="pick-head">
+                  <h3>{t.name}</h3>
+                  <span className={"stage-tag s-" + t.stage}>{stageName(t.stage)}</span>
+                  <TrFlag tr={t.tr} />
+                </div>
+                <p className="pick-why">
+                  Son 3 günde <b>{t.channels_72h}</b> kanal
+                  {t.median_outlier_72h != null && <> · medyan <b>{times(t.median_outlier_72h)}</b></>}
+                  {" "}· <Accel x={t.acceleration} /> · ilk görülme {ago(t.first_seen)}
+                </p>
+                <div className="pick-video">
+                  {v.thumbnail && <img src={v.thumbnail} alt="" loading="lazy" />}
+                  <div>
+                    <span className="pick-vtitle">{v.title}</span>
+                    <span className="tl-meta">
+                      {v.channel} · <span className={"pill " + heat(v.outlier)}>{times(v.outlier)}</span> kanal normalinin üstünde
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </button>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
+
 function TopicCard({ t, onOpen }) {
   const top = [...(t.videos ?? [])].filter((v) => v.category !== "resmi" && v.category !== "anaakim")
     .sort((a, b) => (b.outlier ?? 0) - (a.outlier ?? 0)).slice(0, 3);
@@ -157,6 +230,7 @@ export default function Radar({ data }) {
         ortalamasına göre performansı, kanal başına bir kez). Yanlış birleşen veya gereksiz
         konular <code>config/topics.yaml</code> ile düzeltilebilir.
       </p>
+      <Picks items={data.items} onOpen={setOpen} />
       <div className="board">
         {STAGES.map(([key, label, desc]) => (
           <section key={key} className={"col s-" + key}>
