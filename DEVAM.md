@@ -47,6 +47,14 @@
 
 ## Son durum
 
+### 2026-12-07 (8) — Bağımsız test (3 ajan)
+Üç ayrı ajan projenin kopyası üzerinde test etti (kota harcanmadı). Bulgular doğrulandı, henüz düzeltilmedi:
+- **Konu motoru:** etiketler konuları şişiriyor (OpenRouter'ın 8 videosundan yalnız 1'inin başlığında OpenRouter var); yeni dalga MiniMax M4 "zirve"ye düşüyor (medyan 0.96 < 1); sözlük kelimesi olan konular kaçıyor ("AI cracks encryption"); "Gemini 4 Live" gibi adlar dolgu kelimesinde kesiliyor; Qwen4/Qwen 4 sayımdan önce birleşmiyor; baseline'ı olmayan kanal (Julian Goldie) momentumu domine ediyor; "Scott" adı; sinyal hiç çıkmıyor; sözlük 1934 Webster (frontend, bitcoin vb. isim sanılıyor).
+- **Toplayıcı/analiz:** yaş son ölçüme göre hesaplanıyor → güncellenmeyen videolar akışta donuyor; tek hata tüm saatlik turu kaybettiriyor; API anahtarı hata mesajında URL ile loga düşebilir; RSS/HTML hata ayrıştırma çökebilir; uykudan sonra hız yanlış; mini grafik tekilleştirme hatası; canlı yayın/premiere tarihleri güncellenmiyor; Shorts ≤180s kuralı normal kısa videoları da alıyor.
+- **Web:** arama Türkçe küçük harf yüzünden "AI/OpenAI" bulamıyor; bozuk JSON'da beyaz sayfa (hata sınırı yok); Kanallar sayfası mobilde taşıyor; JSON dosyaları atomik yazılmıyor.
+- **Depo:** anahtar/token yok (geçmiş dahil). Commit'lerde kişisel gmail görünüyor; plist'te /Users/rng yolu var.
+Outlier formülü 6 videoda elle doğrulandı: doğru.
+
 ### 2026-12-07 (7)
 - Proje git deposu yapıldı (`main`, ilk commit). README eklendi. `.gitignore`'a `data/logs/` ve `.claude/settings.local.json` eklendi; anahtar taraması temiz.
 - GitHub'a gönderildi: `github.com/Cihanpehlivan/Trend-Radar-` (herkese açık; kullanıcı onayladı). Yeni değişiklikler: commit + `git push`. Herkese açık olduğu için anahtar veya kişisel veri commit'lenmemeli.
