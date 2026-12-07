@@ -20,6 +20,7 @@ yoksay:
   - pull requests
   - livestream
   - papers
+  - alibaba          # genel şirket adı: ilgisiz videoları topluyordu (Qwen ayrı konu olarak kalır)
 
 # Konu sayılmayacak ek kelimeler (öbeğin başında veya sonunda olamazlar).
 ek_dolgu_kelimeler: []
