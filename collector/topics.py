@@ -16,7 +16,8 @@ Yöntem (v0):
    Geçmişteki videoların %3'ünden fazlasında geçen öbekler (chatgpt, claude…) "her zaman var"
    sayılır, konu değildir; onların alt ürünleri (chatgpt dots, claude ultra) konu olabilir.
 3. Aynı videolarda birlikte geçen öbekler tek konuda birleştirilir (minimax m4 + m4 coding).
-4. Her konu için: son 72 saatte kaç kanal, momentum (her kanalın en iyi videosunun outlier'ı,
+4. Her konu için: son 72 saatte kaç kanal, momentum (her kanalın en iyi videosunun outlier'ı;
+   "kanal yükselişte" videoda kanal eğilimine bölünür, "düşük güven"de 1× üstü yarıya iner,
    kanal başına bir kez; baseline'ı olmayan kanal 0.5 sayılır), önceki haftaya göre ivme,
    ilk görülme, resmi lansman, ana akım kapsamı -> aşama.
 config/topics.yaml ile elle birleştirme ve yok sayma yapılabilir.
@@ -54,6 +55,7 @@ SIGNAL_OUTLIER_MIN = 1.5   # sinyal: yeni konu, 1-2 kanal, en iyi video bu kadar
 FRESH_WAVE_H = 120         # ilk görülmesi bundan yeni olan konu "taze dalga" sayılır
 RISING_MEDIAN_MIN = 0.8    # yükselen: son 72 saat medyan outlier eşiği (çok yeni videolarda gürültülü)
 NO_OUTLIER_VALUE = 0.5     # baseline'ı henüz olmayan kanalın videosu momentuma bu kadar katkı yapar
+LOW_CONF_SHRINK = 0.5      # düşük güvenli videonun 1×'in üstündeki kısmı bu oranla sayılır
 PLAIN_MIN_CHANNELS_72H = 3  # sıradan kelime öbeği için gereken kanal sayısı
 PLAIN_MAX_HISTORY = 1       # ... ve 72 saatten eski en fazla bu kadar video
 # Öbeğin içinde de olamayan bağlaçlar (iki ayrı konuyu tek öbekte birleştirmesin)
@@ -231,6 +233,21 @@ def _stage(t: dict) -> str:
     return "zirve"
 
 
+def topic_outlier(v: dict):
+    """Konu hesabında kullanılan outlier: videonun ham skoru, iki düzeltmeyle (analysis.py etiketleri).
+    - Kanal yükselişte: skor kanalın güncel eğilimine bölünür (kanalın tamamı yükseliyorsa tek video sinyali değildir).
+    - Düşük güven (az örnek / küçük normal): 1×'in üstündeki kısım LOW_CONF_SHRINK ile küçültülür.
+    Ekranda videonun ham skoru gösterilmeye devam eder."""
+    o = v.get("outlier")
+    if o is None:
+        return None
+    if v.get("channel_rising") and v.get("channel_trend"):
+        o = o / v["channel_trend"]
+    if v.get("low_confidence") and o > 1:
+        o = 1 + (o - 1) * LOW_CONF_SHRINK
+    return o
+
+
 def add_video_terms(rows: list[dict], now: datetime):
     """Her videoya öbeklerini (r["terms"]) ve yaşını (r["h_ago"]) ekler. Konu motoru ve değerlendirme ortak kullanır."""
     merges, ignore, extra_stop = _load_topic_config()
@@ -374,7 +391,8 @@ def analyze_topics(verbose: bool = True):
             """Her kanal bir kez sayılır (en iyi videosuyla): çok video atan tek kanal konuyu şişirmesin."""
             best = {}
             for v in vs:
-                o = v["outlier"] if v["outlier"] is not None else NO_OUTLIER_VALUE
+                o = topic_outlier(v)
+                o = o if o is not None else NO_OUTLIER_VALUE
                 best[v["channel_id"]] = max(best.get(v["channel_id"], 0), min(o, OUTLIER_CAP))
             return sum(best.values())
         mom72, mom_prev = mom(r72), mom(prev)
@@ -398,8 +416,9 @@ def analyze_topics(verbose: bool = True):
         # kanal başına en iyi video: tek kanalın çok sayıda videosu medyanı çarpıtmasın
         per_ch = {}
         for v in r72:
-            if v["outlier"] is not None:
-                per_ch[v["channel_id"]] = max(per_ch.get(v["channel_id"], 0), v["outlier"])
+            o = topic_outlier(v)
+            if o is not None:
+                per_ch[v["channel_id"]] = max(per_ch.get(v["channel_id"], 0), o)
         outl72 = list(per_ch.values())
         t = {
             "id": re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-"),

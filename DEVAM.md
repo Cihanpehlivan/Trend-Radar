@@ -52,6 +52,11 @@
 
 ## Son durum
 
+### 2026-12-07 (19) — Konu hesabında etiketli videoların ağırlığı
+- `topics.py` › `topic_outlier`: konu momentumu ve medyan/en iyi outlier hesabında "kanal yükselişte" videonun skoru kanal eğilimine bölünür; "düşük güven"de 1× üstü yarıya iner. Ekranda ham skor kalır.
+- Etki: Google Antigravity Yükselen → **Zirve** (momentum 11 → 2,7, medyan 16,5× → 1,1×). Yükselişi büyük ölçüde tek kanaldan (Evan Burger, kanal eğilimi 13,9×, düşük güven) geliyordu; konu 212 gün önce resmi lansmanla başlamış, Türkçe'de 3 video var. Diğer konular değişmedi.
+- Bilinen ödünleşim: bir kanal tam da bu konu sayesinde yükseliyorsa, bölme o konunun sinyalini de küçültür. Tahmin günlüğü bunun doğru olup olmadığını gösterecek.
+
 ### 2026-12-07 (18) — Yeni sinyal bildirimi; Alibaba ve Masterclass yok sayıldı
 - `collector/notify.py` + `python -m collector notify` (saatlik taramada `turkce`'den sonra; hata taramayı durdurmaz). Bir konu Sinyal ya da Yükselen aşamasına **ilk** girdiğinde bir kez bildirilir; Sinyal → Yükselen geçişi yeniden bildirilir. Kayıt `notified` tablosu. Aynı turdaki yeni konular tek bildirimde (en fazla 4 satır), her satırda aşama, 3 günlük kanal sayısı, Türkçe durumu.
 - Mac: `osascript` (display notification, "Glass" sesi). Windows: PowerShell ile yerleşik bildirim (uygulama adı "Windows PowerShell" görünür). Windows'ta denendi: gösterildi. **Mac'te denenmedi**; launchd görevinden bildirim gelmezse Sistem Ayarları › Bildirimler'de "Script Editor"/osascript izinlerine bak. Kapatmak: `TREND_RADAR_NOTIFY=0`.
