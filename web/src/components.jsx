@@ -70,6 +70,16 @@ export function VideoCard({ v }) {
         <span className="badges">
           {v.is_short && <span className="badge">Shorts</span>}
           {v.sponsored && <span className="badge warn">Sponsorlu</span>}
+          {v.channel_rising && (
+            <span className="badge rise" title={`Kanalın son videoları da normalin üstünde (medyan ${times(v.channel_trend)}): tek video değil, kanalın tamamı yükseliyor olabilir.`}>
+              Kanal yükselişte
+            </span>
+          )}
+          {v.low_confidence && (
+            <span className="badge low" title={`Kanal normali ${v.baseline_videos} videodan ve küçük bir izlenme seviyesinden hesaplandı: yüksek skor kırılgan olabilir.`}>
+              Düşük güven
+            </span>
+          )}
           <span className="badge dim">{ageLabel(v.age_hours)}</span>
         </span>
       </div>

@@ -13,7 +13,7 @@ Toplam izlenme geçmişi gösterir, şimdiyi değil. 2 milyon izlenmiş bir "Opu
 | Sinyal | Tanım | Not |
 |---|---|---|
 | Hız (velocity) | Son 6–24 saatte saat başına gelen izlenme | Snapshot'lar arasındaki fark / geçen saat |
-| Aşırı performans (outlier) | Video izlenmesi / kanalın son ~30 videosunun **aynı yaştaki** medyan izlenmesi | Küçük kanalın patlaması büyük kanalın normal videosundan daha güçlü sinyal |
+| Aşırı performans (outlier) | Video izlenmesi / kanalın son ~30 videosunun **aynı yaştaki** medyan izlenmesi | Küçük kanalın patlaması büyük kanalın normal videosundan daha güçlü sinyal. Video kendi baseline'ına girmez, en az 10 video gerekir; az örnek/küçük baseline "düşük güven", kanalın son videoları da yüksekse "kanal yükselişte" (2026-12-07, benzer araçlarla karşılaştırma sonrası) |
 | Yayılım | 72 saatlik pencerede aynı konuya giren kanal sayısı ve onların outlier skoru | Tek video şans olabilir, çoklu kanal dalgadır |
 | İvme | Bu pencerenin momentumu / önceki pencerenin momentumu | Yükselen mi sönen mi |
 

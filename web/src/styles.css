@@ -118,6 +118,8 @@ code { background: var(--panel-2); padding: 2px 6px; border-radius: 6px; font-si
 .badge { background: rgb(0 0 0 / 0.75); padding: 2px 7px; border-radius: 6px; font-size: 12px; }
 .badge.warn { background: #92400e; }
 .badge.dim { color: #cbd5e1; }
+.badge.rise { background: #1e40af; }
+.badge.low { background: #3f3f46; color: #e4e4e7; }
 
 .h1 { background: var(--h1); color: var(--text); }
 .h2 { background: var(--h2); }

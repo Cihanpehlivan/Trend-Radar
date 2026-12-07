@@ -52,6 +52,15 @@
 
 ## Son durum
 
+### 2026-12-07 (13) — Benzer araçlarla karşılaştırma ve 3 düzeltme
+- vidIQ, 1of10, ViewStats, Vamos, OutlierKit, OverseerOS yöntemleri okundu. Temel formül hepsinde aynı (video / kanal normali). Radar medyan, yaş düzeltmesi, sponsor/canlı ayrımı ve kanallar arası yayılımla önde.
+- Eklendi (`collector/analysis.py`, kart etiketleri `web/src/components.jsx`):
+  1. Video kendi baseline'ından çıkarılıyor (leave-one-out; 30 günlük pencereyle gerekli oldu).
+  2. Baseline için en az 10 video (önce 5). "Düşük güven" etiketi: <15 video ya da baseline <5.000.
+  3. "Kanal yükselişte" etiketi: kanalın son 5 videosunun medyan skoru ≥2 (ör. Evan Burger, medyan 13.9×).
+- İlk sonuç: 749 videonun 203'ü düşük güven, 62'si kanal yükselişte. Bu eşikler gözlemle ayarlanabilir.
+- **Kalan en önemli eksik:** yaş eğrisi g(saat) hâlâ varsayım. Snapshot birikince kanal/format bazında gerçek eğriyle kalibre et ("aynı yaştaki" karşılaştırma; ViewStats yaklaşımı). Shorts'un eğrisi ayrı olmalı.
+
 ### 2026-12-07 (12) — 3 yeni kanal, 30 günlük pencere, Shorts yalnız süreyle
 - Kanal eklendi (97 kanal): Evan Burger (`@EvanBurgerAISystems`, araclar), Peter Yang (`@PeterYangYT`, araclar), Simon Scrapes (`@simonscrapes`, otomasyon). ID'ler API'den doğrulandı. Nate Herk zaten listedeydi.
 - `TRACK_DAYS` 14 → **30** (kullanıcının isteği: "son bir ayda kanal normalini katlayan videolar"). Outlier Akışı ve snapshot penceresi 30 gün; akışa "30 gün" filtresi, Kanallar sekmesi metinleri 30 gün. Saatlik tarama ~16 → ~30 kota (günde ~700). Konu motorunun 72 saat / 14 gün pencereleri değişmedi.

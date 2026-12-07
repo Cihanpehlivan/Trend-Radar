@@ -5,6 +5,11 @@ Yöntem (v0, gerçek veriyle kalibre edilecek):
   Logaritmik eğri; 30 günde (720 saat) 1'e ulaşır. 24 saatte ~0.49, 7 günde ~0.78.
 - Kanal baseline'ı: kanalın 3 günden eski son 30 videosunun "tahmini nihai izlenme"
   (izlenme / g(yaş)) medyanı. Shorts, uzun video ve geçmiş canlı yayınlar ayrı hesaplanır.
+  Video kendi baseline'ına girmez (leave-one-out). En az 10 video gerekir.
+- Düşük güven: baseline 15'ten az videodan geliyorsa ya da 5.000 izlenmenin altındaysa
+  (küçük payda, yüksek skor kırılgan).
+- Kanal yükselişte: kanalın (aynı format) 24 saatten eski son 5 videosunun medyan skoru ≥2.
+  Tek video patlaması değil, kanalın tamamı yükseliyor; baseline eski döneme ait kalmıştır.
 - Yaş, outlier için son ölçüm anına göre; akışa girme ve ekrandaki yaş için şimdiye göre.
   Son ölçümü 6 saatten eski (artık güncellenmeyen: silinmiş, gizlenmiş) videolar akışa girmez.
 - Beklenen izlenme = baseline × g(yaş). Outlier = gerçek izlenme / beklenen.
@@ -24,7 +29,15 @@ from .storage import Storage, now_iso
 FULL_AGE_H = 720
 BASELINE_MIN_AGE_H = 72
 BASELINE_SAMPLE = 30
-MIN_BASELINE_VIDEOS = 5
+MIN_BASELINE_VIDEOS = 10   # diğer araçlar da en az 10 video ister; 5 videoluk normal kırılgan
+# Güven: normal az videodan geliyorsa ya da çok küçükse yüksek skor kırılgandır (küçük payda)
+LOW_CONF_VIDEOS = 15
+LOW_CONF_BASELINE = 5000   # kanalın tahmini nihai izlenme medyanı
+# Kanal eğilimi: kanalın son videolarının medyan skoru bu eşiği geçerse kanalın tamamı yükseliyordur;
+# tek video patlaması değil, normal eski döneme ait kalmıştır.
+TREND_RECENT = 5
+TREND_MIN_AGE_H = 24
+TREND_RISING = 2.0
 FEED_MIN_AGE_H = 3
 FEED_MIN_VIEWS = 1000
 STALE_SNAPSHOT_H = 6     # son ölçümü bundan eski videolar akışa girmez
@@ -109,16 +122,43 @@ def score_videos(db: Storage):
 
     baselines = {}
     for key, vids in groups.items():
+        # BASELINE_SAMPLE + 1 aday: video kendi normalinden çıkarılınca da örnek BASELINE_SAMPLE kalsın
         mature = sorted((v for v in vids if v["age_h"] >= BASELINE_MIN_AGE_H and not v["sponsored"]), key=lambda v: v["published_at"], reverse=True)
-        mature = mature[:BASELINE_SAMPLE]
-        if len(mature) >= MIN_BASELINE_VIDEOS:
-            baselines[key] = (median(v["views"] / g(v["age_h"]) for v in mature), len(mature))
+        mature = mature[: BASELINE_SAMPLE + 1]
+        if len(mature) - 1 >= MIN_BASELINE_VIDEOS:
+            sample = mature[:BASELINE_SAMPLE]
+            baselines[key] = (median(v["views"] / g(v["age_h"]) for v in sample), len(sample), mature)
 
     for r in rows:
         b = baselines.get((r["channel_id"], _format(r)))
-        r["expected"] = b[0] * g(r["age_h"]) if b else None
-        r["outlier"] = round(r["views"] / r["expected"], 2) if b and r["expected"] else None
-        r["baseline_videos"] = b[1] if b else 0
+        if b:
+            base, n, mature = b
+            if any(v is r for v in mature):
+                # Video kendi normalinin içinde olmasın (leave-one-out)
+                sample = [v for v in mature if v is not r][:BASELINE_SAMPLE]
+                base, n = median(v["views"] / g(v["age_h"]) for v in sample), len(sample)
+            r["expected"] = base * g(r["age_h"])
+            r["outlier"] = round(r["views"] / r["expected"], 2) if r["expected"] else None
+            r["baseline_videos"] = n
+            r["low_confidence"] = n < LOW_CONF_VIDEOS or base < LOW_CONF_BASELINE
+        else:
+            r["expected"] = r["outlier"] = None
+            r["baseline_videos"] = 0
+            r["low_confidence"] = True
+
+    # Kanal eğilimi: kanalın (aynı format) son TREND_RECENT videosunun medyan skoru
+    trends = {}
+    for key, vids in groups.items():
+        recent = sorted((v for v in vids if v["outlier"] is not None and v["age_h"] >= TREND_MIN_AGE_H and not v["sponsored"]),
+                        key=lambda v: v["published_at"], reverse=True)[:TREND_RECENT]
+        if len(recent) >= 3:
+            trends[key] = round(median(v["outlier"] for v in recent), 2)
+    for r in rows:
+        t = trends.get((r["channel_id"], _format(r)))
+        r["channel_trend"] = t
+        r["channel_rising"] = t is not None and t >= TREND_RISING
+
+    baselines = {k: (b[0], b[1]) for k, b in baselines.items()}
     return rows, baselines
 
 
@@ -154,6 +194,9 @@ def analyze(top: int = 25):
             "views_per_hour": _velocity(hist),
             "history": _history(hist, v["published_at"]),
             "baseline_videos": v["baseline_videos"],
+            "low_confidence": v["low_confidence"],
+            "channel_trend": v["channel_trend"],
+            "channel_rising": v["channel_rising"],
             "sponsored": bool(v["sponsored"]),
         })
     sponsored = sorted((f for f in feed if f["sponsored"]), key=lambda x: x["outlier"] or 0, reverse=True)
