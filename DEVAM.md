@@ -52,6 +52,14 @@
 
 ## Son durum
 
+### 2026-12-07 (21) — Arayüz: ilk 5 UI/UX önerisi
+- **Akış filtreleri:** üstte tek satır (süre, eşik, sıralama, arama, **"Filtreler (n)"**). Biçim, kanal boyu, kategori ve sponsorlu ayarı panelde. Konu çipleri ilk 8 + "daha fazla". Filtre alanı 230 → 98 px; telefonda ilk kart 1054 → 676 px.
+- **Kart:** görselin üstünde yalnız outlier, Shorts ve yaş. Sponsorlu / etkileşim / kanal yükselişte / düşük güven başlığın altında simgeli tek satır (`CardNotes`).
+- **"Son bakışından beri"** (`track.js` › `useSeen`, `sinceDiff`): yeni konular, aşama değişenler, yeni 10×+ videolar. "Gördüm" o anki durumu kaydeder; ilk açılışta sessizce kaydedilir. localStorage'da.
+- **Öneri kartı:** rakam dizisi yerine cümle (`pickReason`, `format.js` › `vsNormal`). "1,0× kanal normalinin üstünde" çelişkisi giderildi.
+- **Pano:** 3 sütun (Sinyal, Yükselen, Zirve); Sönen altta katlanır. Yöntem metni "Nasıl çalışır?" altında, aşama açıklamalarıyla.
+- Sıradaki UI adayları (yapılmadı): çift etiket (◉ Google Antigravity + Antigravity), boş "/saat" sütunu, "1,5 B" yerine "bin", kartta "fikir kutusu", Kanallar'da "Faz 3" metni ve kanala tıklayınca radardaki videoları, telefonda kısa üst çubuk ve kart listesi Kanallar, terim sözlüğü, Zirve rengi.
+
 ### 2026-12-07 (20) — Etkileşim sinyali, başlık kalıpları, kapak galerisi, konu takibi
 - **Etkileşim** (`analysis.py` › `score_videos`): (beğeni + yorum) / izlenme; kanal-format normali = olgun, sponsorsuz videoların medyanı (en az 5 örnek). Video ≥ 24 saat ve outlier ≥ 2× ise oran normalin < 0,5'i → `dusuk` ("Düşük etkileşim": izlenme dış trafikten/tıklama tuzağından gelmiş olabilir), ≥ 2 katı → `yuksek`. İlk turda 16 düşük, 2 yüksek. Akışta "Sırala: Etkileşim" seçeneği. Konu skoruna henüz girmiyor (önce veride doğrulansın).
 - **Başlık kalıpları** (`web/src/patterns.js`, `components.jsx` › `PatternTable`): 12 kural tabanlı kalıp (vs, I tested, just dropped, how to, in N minutes, sayılı liste, soru, abartı, free, uyarı, BÜYÜK HARF, I built). Akışta outlier eşiği HARİÇ aynı filtrelerle hesaplanır (yoksa yalnız kazananlar karşılaştırılır); konu detayında 6+ içerik üretici videosu varsa. "Diğerlerine göre" = kalıplı medyan / kalıpsız medyan. 30 günde: free 1,6×, vs 1,6×, abartı 1,5×; how-to 0,8×.

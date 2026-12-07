@@ -77,7 +77,7 @@ export default function App() {
 
       {/* Sekmeler bir kez açılınca bellekte kalır: sekme değiştirince filtreler sıfırlanmaz */}
       <div hidden={tab !== "radar"}>
-        <ErrorBoundary>{topics && <Radar data={topics} />}</ErrorBoundary>
+        <ErrorBoundary>{topics && <Radar data={topics} feed={outliers?.items} />}</ErrorBoundary>
       </div>
       <div hidden={tab !== "akis"}>
         <ErrorBoundary>{outliers && <Feed data={outliers} topics={topics} />}</ErrorBoundary>
@@ -97,6 +97,7 @@ const toggler = (setter) => (v) =>
   });
 
 const TAG_CHIPS_MAX = 24;
+const TAG_CHIPS_FEW = 8;
 
 // Kart etiketleri: config/etiketler.yaml'dan gelen sabit etiketler + videonun girdiği radar konuları
 function withTags(items, topicsByVideo) {
@@ -139,6 +140,13 @@ function Feed({ data, topics }) {
       .map(([t, n]) => [t, `${radarNames.has(t) ? "◉ " : ""}${t} ${n}`]);
   }, [allItems, radarNames]);
   const hasVelocity = allItems.some((v) => v.views_per_hour != null);
+  // İkincil filtreler "Filtreler" düğmesinin arkasında; seçili olanlar sayıyla görünür
+  const [showMore, setShowMore] = useState(false);
+  const [allTags, setAllTags] = useState(false);
+  const activeFilters = (format !== "all") + tiers.size + cats.size + showSponsored;
+  const resetMore = () => (setFormat("all"), setTiers(new Set()), setCats(new Set()), setShowSponsored(false));
+  // Seçili etiket kısa listede yoksa yine de görünsün
+  const shownTags = allTags ? tagOptions : tagOptions.filter((o, i) => i < TAG_CHIPS_FEW || tagSel.has(o[0]));
 
   const [items, sponsoredMatching, patternBase] = useMemo(() => {
     const query = fold(q.trim());
@@ -167,7 +175,6 @@ function Feed({ data, topics }) {
     <main>
       <section className="filters">
         <div className="row">
-          <Segmented options={[["all", "Tümü"], ["long", "Uzun"], ["short", "Shorts"]]} value={format} onChange={setFormat} />
           <Segmented options={[[24, "24 saat"], [72, "3 gün"], [168, "7 gün"], [336, "14 gün"], [720, "30 gün"]]} value={maxAge} onChange={setMaxAge} />
           <label className="slider">
             En az <b>{times(minOutlier)}</b>
@@ -183,20 +190,36 @@ function Feed({ data, topics }) {
             <option value="etkilesim">Sırala: Etkileşim (kanal normaline göre)</option>
           </select>
           <input className="search" type="search" placeholder="Başlık veya kanal ara…" value={q} onChange={(e) => setQ(e.target.value)} />
+          <button className={"chip more-btn" + (activeFilters ? " on" : "")} aria-expanded={showMore} onClick={() => setShowMore(!showMore)}>
+            Filtreler{activeFilters ? ` (${activeFilters})` : ""} {showMore ? "▴" : "▾"}
+          </button>
         </div>
-        <div className="row">
-          <Chips options={Object.entries(TIER).filter(([k]) => k !== "bilinmiyor")} selected={tiers} onToggle={toggler(setTiers)} />
-          <span className="sep" />
-          <Chips options={CREATOR_CATS.map((c) => [c, CATEGORY[c]])} selected={cats} onToggle={toggler(setCats)} />
-          <label className="switch" title={`Toplam ${sponsoredItems.length} sponsorlu video; bu filtrelere uyan ${sponsoredMatching}`}>
-            <input type="checkbox" checked={showSponsored} onChange={(e) => setShowSponsored(e.target.checked)} />
-            Sponsorluları göster ({sponsoredMatching})
-          </label>
-        </div>
+        {showMore && (
+          <div className="more-panel">
+            <div className="row">
+              <Segmented options={[["all", "Tümü"], ["long", "Uzun"], ["short", "Shorts"]]} value={format} onChange={setFormat} />
+              <Chips options={Object.entries(TIER).filter(([k]) => k !== "bilinmiyor")} selected={tiers} onToggle={toggler(setTiers)} />
+              <span className="sep" />
+              <Chips options={CREATOR_CATS.map((c) => [c, CATEGORY[c]])} selected={cats} onToggle={toggler(setCats)} />
+              <label className="switch" title={`Toplam ${sponsoredItems.length} sponsorlu video; bu filtrelere uyan ${sponsoredMatching}`}>
+                <input type="checkbox" checked={showSponsored} onChange={(e) => setShowSponsored(e.target.checked)} />
+                Sponsorluları göster ({sponsoredMatching})
+              </label>
+            </div>
+            {activeFilters > 0 && (
+              <button className="link" onClick={resetMore}>Bu filtreleri sıfırla</button>
+            )}
+          </div>
+        )}
         {tagOptions.length > 0 && (
           <div className="row tag-row">
             <span className="row-label" title="Başlıktaki konu etiketleri (config/etiketler.yaml) ve ◉ radar konuları. Birden fazla seçilirse herhangi biri yeter.">Konu</span>
-            <Chips options={tagOptions} selected={tagSel} onToggle={toggler(setTagSel)} />
+            <Chips options={shownTags} selected={tagSel} onToggle={toggler(setTagSel)} />
+            {tagOptions.length > TAG_CHIPS_FEW && (
+              <button className="link" onClick={() => setAllTags(!allTags)}>
+                {allTags ? "Daha az" : `+${tagOptions.length - TAG_CHIPS_FEW} konu daha`}
+              </button>
+            )}
             {tagSel.size > 0 && (
               <button className="chip clear" onClick={() => setTagSel(new Set())}>Temizle</button>
             )}

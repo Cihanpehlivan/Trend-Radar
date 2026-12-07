@@ -1,7 +1,75 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { CATEGORY, TIER, ago, heat, num, times } from "./format.js";
+import { CATEGORY, TIER, ago, heat, num, times, vsNormal } from "./format.js";
 import { PatternTable } from "./components.jsx";
-import { TRACK_LABEL, useTracked } from "./track.js";
+import { HOT_MIN, TRACK_LABEL, sinceDiff, snapshot, useSeen, useTracked } from "./track.js";
+
+const SINCE_VIDEOS = 6;
+
+// Son bakışından beri ne değişti? (yeni konular, aşama değişenler, yeni 10×+ videolar)
+function SinceLast({ topics, feed, onOpen }) {
+  const [seen, setSeen] = useSeen();
+  // İlk açılış: o anki durumu sessizce kaydet (akış verisi gelince, yoksa her 10×+ video "yeni" sayılır)
+  useEffect(() => {
+    if (!seen && feed) setSeen(snapshot(topics, feed));
+  }, [seen, feed, topics, setSeen]);
+  const diff = sinceDiff(seen, topics, feed);
+  if (!diff) return null;
+  const { fresh, moved, videos } = diff;
+  const empty = !fresh.length && !moved.length && !videos.length;
+  const markSeen = () => feed && setSeen(snapshot(topics, feed));
+  return (
+    <section className={"since" + (empty ? " quiet" : "")} aria-label="Son bakışından beri">
+      <header>
+        <h2>Son bakışından beri</h2>
+        <small>{ago(seen.at)}</small>
+        {empty ? <span className="since-none">Yeni bir şey yok.</span> : (
+          <button className="chip" onClick={markSeen} title="Bu listeyi temizle: şu anki durum yeni karşılaştırma noktası olur">Gördüm ✓</button>
+        )}
+      </header>
+      {!empty && (
+        <div className="since-body">
+          {fresh.length > 0 && (
+            <div className="since-group">
+              <span className="row-label">Yeni konu</span>
+              {fresh.map((t) => (
+                <button key={t.id} className={"chip since-chip s-" + t.stage} onClick={() => onOpen(t)}>
+                  <span className="dot" /> {t.name} <small>{stageName(t.stage)}</small>
+                </button>
+              ))}
+            </div>
+          )}
+          {moved.length > 0 && (
+            <div className="since-group">
+              <span className="row-label">Aşama değişti</span>
+              {moved.map(({ t, before }) => (
+                <button key={t.id} className={"chip since-chip s-" + t.stage} onClick={() => onOpen(t)}>
+                  <span className="dot" /> {t.name} <small>{stageName(before)} → {stageName(t.stage)}</small>
+                </button>
+              ))}
+            </div>
+          )}
+          {videos.length > 0 && (
+            <div className="since-group">
+              <span className="row-label">Yeni {HOT_MIN}×+ video</span>
+              <div className="since-videos">
+                {videos.slice(0, SINCE_VIDEOS).map((v) => (
+                  <a key={v.video_id} href={v.url} target="_blank" rel="noreferrer" title={v.title}>
+                    {v.thumbnail && <img src={v.thumbnail} alt="" loading="lazy" />}
+                    <span>
+                      <b className={"pill " + heat(v.outlier)}>{times(v.outlier)}</b> {v.title}
+                      <small>{v.channel}</small>
+                    </span>
+                  </a>
+                ))}
+                {videos.length > SINCE_VIDEOS && <small className="since-more">+{videos.length - SINCE_VIDEOS} video daha (Outlier Akışı)</small>}
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+    </section>
+  );
+}
 
 function TrackFlag({ s }) {
   return s ? <span className={"flag trk-" + s.status} title={`${TRACK_LABEL[s.status]} · ${ago(s.at)}`}>{TRACK_LABEL[s.status]}</span> : null;
@@ -59,6 +127,28 @@ export function pickTopics(items, tracked = {}) {
     .map((x) => x.t);
 }
 
+// Öneri kartı: rakam dizisi yerine okunur cümleler
+const TR_SENTENCE = {
+  yok: () => "Türkçe'de henüz video yok.",
+  az: (n) => `Türkçe'de yalnız ${n} video var.`,
+  var: (n) => `Türkçe'de ${n} video var.`,
+};
+function pickReason(t) {
+  const n = t.channels_72h;
+  const parts = [`Son 3 günde ${n} kanal bu konuyu işledi`];
+  const m = t.median_outlier_72h;
+  if (m != null) parts[0] += m >= 1.3 ? `; videolar ${vsNormal(m)} izleniyor.` : m >= 0.8 ? "; videolar kanal normali civarında izleniyor." : "; videolar kanal normalinin altında kalıyor.";
+  else parts[0] += ".";
+  parts.push(t.tr ? TR_SENTENCE[t.tr.status]?.(t.tr.count) ?? "" : "Türkçe durumu henüz kontrol edilmedi.");
+  const a = t.acceleration;
+  if (typeof a === "number" && isFinite(a)) {
+    if (a >= 1.5) parts.push("İlgi önceki haftaya göre hızlanıyor.");
+    else if (a < 0.7) parts.push("İlgi önceki haftaya göre yavaşlıyor.");
+  }
+  parts.push(`İlk görülme ${ago(t.first_seen)}.`);
+  return parts.filter(Boolean).join(" ");
+}
+
 function stageName(s) {
   return (STAGES.find((x) => x[0] === s) || [, "İzleniyor"])[1];
 }
@@ -87,17 +177,13 @@ function Picks({ items, onOpen, tracked }) {
                   <TrFlag tr={t.tr} />
                   <TrackFlag s={tracked[t.id]} />
                 </div>
-                <p className="pick-why">
-                  Son 3 günde <b>{t.channels_72h}</b> kanal
-                  {t.median_outlier_72h != null && <> · medyan <b>{times(t.median_outlier_72h)}</b></>}
-                  {" "}· <Accel x={t.acceleration} /> · ilk görülme {ago(t.first_seen)}
-                </p>
+                <p className="pick-why">{pickReason(t)}</p>
                 <div className="pick-video">
                   {v.thumbnail && <img src={v.thumbnail} alt="" loading="lazy" />}
                   <div>
                     <span className="pick-vtitle">{v.title}</span>
                     <span className="tl-meta">
-                      {v.channel} · <span className={"pill " + heat(v.outlier)}>{times(v.outlier)}</span> kanal normalinin üstünde
+                      En iyi örnek · {v.channel} · <span className={"pill " + heat(v.outlier)}>{times(v.outlier)}</span> {vsNormal(v.outlier, true)}
                     </span>
                   </div>
                 </div>
@@ -252,24 +338,35 @@ function TopicDetail({ t, onClose, track, setTrack }) {
   );
 }
 
-export default function Radar({ data }) {
+export default function Radar({ data, feed }) {
   const [open, setOpen] = useState(null);
   const close = useCallback(() => setOpen(null), []);
   const [showWatch, setShowWatch] = useState(false);
   const [tracked, setTrack] = useTracked();
   const by = (s) => data.items.filter((t) => t.stage === s);
   const watching = by("izleniyor");
+  const fading = by("sonen");
+  const [showFading, setShowFading] = useState(false);
   const byId = new Map(data.items.map((t) => [t.id, t]));
   const trackedList = Object.entries(tracked).sort((a, b) => (a[1].status === "cektim") - (b[1].status === "cektim") || b[1].at.localeCompare(a[1].at));
 
   return (
     <main>
-      <p className="summary">
-        Konular, video başlıklarında ve açıklamanın ilk cümlesinde <b>son günlerde birden çok kanalda aniden sıklaşan</b> ifadelerden
-        otomatik çıkarılır (etiketler sayılmaz). Sıralama: son 3 günün momentumu (her kanalın o konudaki en iyi videosunun kendi
-        ortalamasına göre performansı, kanal başına bir kez). Yanlış birleşen veya gereksiz
-        konular <code>config/topics.yaml</code> ile düzeltilebilir.
-      </p>
+      <details className="howto">
+        <summary>Nasıl çalışır?</summary>
+        <p>
+          Konular, video başlıklarında ve açıklamanın ilk cümlesinde <b>son günlerde birden çok kanalda aniden sıklaşan</b> ifadelerden
+          otomatik çıkarılır (etiketler sayılmaz). Sıralama: son 3 günün momentumu (her kanalın o konudaki en iyi videosunun kendi
+          ortalamasına göre performansı, kanal başına bir kez). Yanlış birleşen veya gereksiz
+          konular <code>config/topics.yaml</code> ile düzeltilebilir.
+        </p>
+        <dl>
+          {STAGES.map(([k, label, desc]) => (
+            <div key={k} className={"s-" + k}><dt><span className="dot" /> {label}</dt><dd>{desc}</dd></div>
+          ))}
+        </dl>
+      </details>
+      <SinceLast topics={data.items} feed={feed} onOpen={setOpen} />
       {trackedList.length > 0 && (
         <section className="tracked" aria-label="Takip ettiğin konular">
           <span className="row-label">Takibim</span>
@@ -287,7 +384,7 @@ export default function Radar({ data }) {
       )}
       <Picks items={data.items} onOpen={setOpen} tracked={tracked} />
       <div className="board">
-        {STAGES.map(([key, label, desc]) => (
+        {STAGES.filter(([key]) => key !== "sonen").map(([key, label, desc]) => (
           <section key={key} className={"col s-" + key}>
             <header title={desc}>
               <span className="dot" /> {label} <small>{by(key).length}</small>
@@ -301,6 +398,19 @@ export default function Radar({ data }) {
           </section>
         ))}
       </div>
+
+      {fading.length > 0 && (
+        <section className="watch s-sonen">
+          <button className="link" aria-expanded={showFading} onClick={() => setShowFading(!showFading)}>
+            {showFading ? "▾" : "▸"} <span className="dot" /> Sönen konular ({fading.length}): ilgi düşüyor
+          </button>
+          {showFading && (
+            <div className="fading-grid">
+              {fading.map((t) => <TopicCard key={t.id} t={t} onOpen={setOpen} track={tracked[t.id]} />)}
+            </div>
+          )}
+        </section>
+      )}
 
       {watching.length > 0 && (
         <section className="watch">

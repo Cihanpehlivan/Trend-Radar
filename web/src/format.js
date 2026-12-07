@@ -15,6 +15,15 @@ export const times = (x) => (typeof x !== "number" || !isFinite(x) ? "—" : (Ma
 // İngilizce başlıklar (OpenAI) hem Türkçe yazım (İstanbul) bulunur.
 export const fold = (s) => (s || "").toLocaleLowerCase("tr").replace(/ı/g, "i").replace(/i̇/g, "i");
 
+// Kanal normaline göre düz cümle: 2,0× -> "kanal normalinin 2,0 katı"
+// short: rakam yanında zaten gösteriliyorsa ("2,2× kanal normalinin üstünde")
+export function vsNormal(x, short = false) {
+  if (typeof x !== "number" || !isFinite(x)) return "kanal normali bilinmiyor";
+  if (x >= 1.3) return short ? "kanal normalinin üstünde" : `kanal normalinin ${times(x).replace("×", "")} katı`;
+  if (x >= 0.8) return "kanal normali civarında";
+  return "kanal normalinin altında";
+}
+
 export function ago(iso) {
   if (!iso) return "—";
   const diffMin = (Date.now() - new Date(iso).getTime()) / 60000;

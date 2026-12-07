@@ -104,6 +104,31 @@ export function Sparkline({ points }) {
   );
 }
 
+// Skoru yorumlarken bilinmesi gerekenler: tek satır, küçük simgeli notlar (ayrıntı fareyle üstüne gelince)
+function CardNotes({ v }) {
+  const notes = [];
+  if (v.sponsored) notes.push(["warn", "$", "Sponsorlu", "Ücretli tanıtım: izlenme reklamla gelmiş olabilir."]);
+  if (v.engagement_flag === "yuksek")
+    notes.push(["good", "♥", "Yüksek etkileşim", `Beğeni + yorum oranı bu kanalın normalinin ${times(v.engagement_ratio)} katı: izleyici konuya gerçekten ilgi gösteriyor.`]);
+  if (v.engagement_flag === "dusuk")
+    notes.push(["bad", "♡", "Düşük etkileşim", `Beğeni + yorum oranı bu kanalın normalinin ${times(v.engagement_ratio)} katı: izlenme dış trafikten (öneri, tıklama tuzağı, paylaşım) gelmiş olabilir.`]);
+  if (v.channel_rising)
+    notes.push(["info", "↗", "Kanal yükselişte", `Kanalın son videoları da normalin üstünde (medyan ${times(v.channel_trend)}): tek video değil, kanalın tamamı yükseliyor olabilir.`]);
+  if (v.low_confidence)
+    notes.push(["dim", "≈", "Düşük güven", `Kanal normali ${v.baseline_videos} videodan ve küçük bir izlenme seviyesinden hesaplandı: yüksek skor kırılgan olabilir.`]);
+  if (!notes.length) return null;
+  return (
+    <div className="notes">
+      {notes.map(([cls, icon, label, tip]) => (
+        <span key={label} className={"note n-" + cls} title={tip}>
+          <i aria-hidden="true">{icon}</i>
+          {label}
+        </span>
+      ))}
+    </div>
+  );
+}
+
 export function VideoCard({ v }) {
   return (
     <a className={"card" + (v.sponsored ? " sponsored" : "")} href={v.url} target="_blank" rel="noreferrer">
@@ -112,34 +137,15 @@ export function VideoCard({ v }) {
         <span className={"outlier " + heat(v.outlier)} title={`Bu kanalın aynı yaştaki videolarının ortalamasının ${times(v.outlier)} katı`}>
           {times(v.outlier)}
         </span>
+        {/* Görselin üstünde yalnız skor, biçim ve yaş; uyarılar gövdede */}
         <span className="badges">
           {v.is_short && <span className="badge">Shorts</span>}
-          {v.sponsored && <span className="badge warn">Sponsorlu</span>}
-          {v.channel_rising && (
-            <span className="badge rise" title={`Kanalın son videoları da normalin üstünde (medyan ${times(v.channel_trend)}): tek video değil, kanalın tamamı yükseliyor olabilir.`}>
-              Kanal yükselişte
-            </span>
-          )}
-          {v.low_confidence && (
-            <span className="badge low" title={`Kanal normali ${v.baseline_videos} videodan ve küçük bir izlenme seviyesinden hesaplandı: yüksek skor kırılgan olabilir.`}>
-              Düşük güven
-            </span>
-          )}
-          {v.engagement_flag === "dusuk" && (
-            <span className="badge low" title={`Beğeni + yorum oranı bu kanalın normalinin ${times(v.engagement_ratio)} katı: izlenme dış trafikten (öneri, tıklama tuzağı, paylaşım) gelmiş olabilir. İzleyici ilgisi zayıf.`}>
-              Düşük etkileşim
-            </span>
-          )}
-          {v.engagement_flag === "yuksek" && (
-            <span className="badge eng" title={`Beğeni + yorum oranı bu kanalın normalinin ${times(v.engagement_ratio)} katı: izleyici konuya gerçekten ilgi gösteriyor.`}>
-              Yüksek etkileşim
-            </span>
-          )}
           <span className="badge dim">{ageLabel(v.age_hours)}</span>
         </span>
       </div>
       <div className="body">
         <h3 title={v.title}>{v.title}</h3>
+        <CardNotes v={v} />
         {(v.tags?.length > 0 || v.radar_topics?.length > 0) && (
           <div className="tags">
             {(v.radar_topics || []).map((t) => (
